@@ -50,9 +50,12 @@ export function sessionTopic(s: Session): string {
       return 'Resume Analysis';
     case 'HR':
       return 'Behavioral Skills';
+    case 'JD':
+      return 'Job Match';
     case 'WEBSITE':
       return 'Domain Knowledge';
     case 'INTRO':
+    case 'SELF_INTRO':
       return 'Self Introduction';
     default:
       return 'Practice Session';
