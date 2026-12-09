@@ -1,81 +1,57 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { Icon, type IconName } from '../Icon';
-import { cx } from '@/lib/utils';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { CheckCircle2, Info, AlertTriangle } from 'lucide-react';
+import { cn } from '@/lib/cn';
 
 type ToastKind = 'success' | 'error' | 'info';
 interface ToastItem {
   id: number;
   kind: ToastKind;
-  message: string;
+  text: string;
 }
 
 interface ToastCtx {
-  show: (message: string, kind?: ToastKind) => void;
-  success: (m: string) => void;
-  error: (m: string) => void;
-  info: (m: string) => void;
+  success: (text: string) => void;
+  error: (text: string) => void;
+  info: (text: string) => void;
 }
 
 const Ctx = createContext<ToastCtx | null>(null);
 
-const ICONS: Record<ToastKind, IconName> = {
-  success: 'check-circle',
-  error: 'alert-circle',
-  info: 'sparkles',
-};
-
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const idRef = useRef(0);
+  const [items, setItems] = useState<ToastItem[]>([]);
 
-  const remove = useCallback((id: number) => {
-    setToasts((t) => t.filter((x) => x.id !== id));
+  const push = useCallback((kind: ToastKind, text: string) => {
+    const id = Date.now() + Math.random();
+    setItems((prev) => [...prev, { id, kind, text }]);
+    setTimeout(() => {
+      setItems((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
   }, []);
 
-  const show = useCallback(
-    (message: string, kind: ToastKind = 'info') => {
-      const id = ++idRef.current;
-      setToasts((t) => [...t, { id, kind, message }]);
-      setTimeout(() => remove(id), 3600);
-    },
-    [remove],
-  );
-
-  const value: ToastCtx = {
-    show,
-    success: (m) => show(m, 'success'),
-    error: (m) => show(m, 'error'),
-    info: (m) => show(m, 'info'),
+  const api: ToastCtx = {
+    success: (t) => push('success', t),
+    error: (t) => push('error', t),
+    info: (t) => push('info', t),
   };
 
   return (
-    <Ctx.Provider value={value}>
+    <Ctx.Provider value={api}>
       {children}
-      {createPortal(
-        <div className="toast-wrap" aria-live="polite">
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className={cx('toast', `toast--${t.kind}`)}
-              onClick={() => remove(t.id)}
-            >
-              <span className="toast__icon" style={{ color: `var(--${t.kind === 'info' ? 'info' : t.kind})` }}>
-                <Icon name={ICONS[t.kind]} size={20} />
-              </span>
-              <span>{t.message}</span>
-            </div>
-          ))}
-        </div>,
-        document.body,
-      )}
+      <div className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-[340px] pointer-events-none">
+        {items.map((t) => (
+          <div
+            key={t.id}
+            className={cn(
+              'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border border-[var(--gd-rim)] bg-[var(--gd-surface)] text-[var(--gd-ink)] shadow-xl text-[12.5px] font-bold',
+            )}
+          >
+            {t.kind === 'success' && <CheckCircle2 size={16} style={{ color: 'var(--gd-teal)' }} />}
+            {t.kind === 'error' && <AlertTriangle size={16} style={{ color: 'var(--gd-coral)' }} />}
+            {t.kind === 'info' && <Info size={16} style={{ color: 'var(--gd-ochre)' }} />}
+            <span>{t.text}</span>
+          </div>
+        ))}
+      </div>
     </Ctx.Provider>
   );
 }

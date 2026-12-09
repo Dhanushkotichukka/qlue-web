@@ -1,19 +1,6 @@
 import { Modal } from './Modal';
 import { Button } from './Button';
-import { Icon, type IconName } from '../Icon';
-
-interface Props {
-  open: boolean;
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  destructive?: boolean;
-  icon?: IconName;
-  loading?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
+import { Icon, type IconName } from '@/components/Icon';
 
 export function ConfirmDialog({
   open,
@@ -26,31 +13,35 @@ export function ConfirmDialog({
   loading,
   onConfirm,
   onCancel,
-}: Props) {
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  icon?: IconName;
+  loading?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
   return (
     <Modal open={open} onClose={onCancel}>
-      <div className="stack gap-4" style={{ textAlign: 'center', alignItems: 'center' }}>
-        {icon && (
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 'var(--r-lg)',
-              display: 'grid',
-              placeItems: 'center',
-              background: destructive ? 'var(--error-tint)' : 'var(--primary-tint)',
-              color: destructive ? 'var(--error)' : 'var(--primary)',
-            }}
-          >
-            <Icon name={icon} size={26} />
-          </div>
-        )}
-        <div className="stack gap-2">
-          <h3 className="headline">{title}</h3>
-          <p className="body">{message}</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-3 pr-8">
+          {icon && (
+            <span
+              className="w-10 h-10 rounded-xl grid place-items-center bg-[var(--gd-inner)] border border-[var(--gd-line)]"
+              style={{ color: destructive ? 'var(--gd-coral)' : 'var(--gd-teal)' }}
+            >
+              <Icon name={icon} size={20} />
+            </span>
+          )}
+          <h3 className="text-[18px] font-extrabold tracking-tight">{title}</h3>
         </div>
-        <div className="row gap-3" style={{ width: '100%', marginTop: 'var(--sp-2)' }}>
-          <Button variant="secondary" block onClick={onCancel}>
+        <p className="text-[13px] text-[var(--gd-muted)] leading-relaxed">{message}</p>
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <Button variant="secondary" block onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button

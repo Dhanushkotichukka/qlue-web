@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/state/AuthContext';
-import { Ambient } from '@/components/layout/Ambient';
+import { StudioBackdrop } from '@/components/layout/StudioBackdrop';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { TextField } from '@/components/ui/TextField';
 import { Button } from '@/components/ui/Button';
-import { Icon } from '@/components/Icon';
-import './auth.css';
 
 export function VerifyEmailScreen() {
   const {
@@ -98,24 +97,31 @@ export function VerifyEmailScreen() {
   };
 
   return (
-    <>
-      <Ambient />
-      <div className="auth">
-        <div className="auth__brand">
-          <div className="auth__logo">Qlue</div>
-          <div className="auth__rule" />
-          <div className="auth__tagline">Verify your email</div>
+    <div className="relative min-h-[100svh] flex flex-col items-center justify-center p-5 text-[var(--gd-ink)]">
+      <StudioBackdrop />
+
+      <div className="w-full max-w-[440px] flex flex-col gap-5">
+        <div className="flex flex-col items-center text-center gap-2">
+          <span className="gd-orb-pill w-10 h-10 rounded-full mb-1" aria-hidden="true" />
+          <div className="text-[20px] font-black tracking-[0.22em]">QLUE</div>
+          <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-[var(--gd-muted)]">
+            Verify your email
+          </div>
         </div>
 
-        <GlassCard pad="lg" className="auth__card">
-          <h1 className="auth__heading">Enter verification code</h1>
-          <p className="auth__sub">
+        <GlassCard pad="lg" className="gd-glass-stage rounded-[28px]">
+          <h1 className="text-[24px] font-extrabold tracking-tight">Enter verification code</h1>
+          <p className="text-[13px] text-[var(--gd-muted)] mt-1 mb-5">
             {info || `Enter the 6-digit code sent to ${email || 'your email'}.`}
           </p>
 
-          {error && <div className="auth__banner auth__banner--error">{error}</div>}
+          {error && (
+            <div className="mb-4 px-3.5 py-2.5 rounded-xl text-[12px] font-semibold border border-[var(--gd-coral)] text-[var(--gd-coral)] bg-[var(--gd-inner)]">
+              {error}
+            </div>
+          )}
 
-          <form className="stack gap-4" onSubmit={onVerify}>
+          <form className="flex flex-col gap-4" onSubmit={onVerify}>
             <TextField
               name="otp"
               label="6-digit code"
@@ -123,7 +129,7 @@ export function VerifyEmailScreen() {
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="123456"
-              leading={<Icon name="shield" size={20} />}
+              leading={<ShieldCheck size={16} />}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
@@ -132,28 +138,28 @@ export function VerifyEmailScreen() {
             </Button>
           </form>
 
-          <div className="row gap-3" style={{ marginTop: 'var(--sp-4)', justifyContent: 'space-between' }}>
+          <div className="flex items-center justify-between mt-4 text-[12px] font-bold">
             <button
               type="button"
-              className="auth__forgot"
               disabled={sending || cooldown > 0}
               onClick={requestOtp}
+              className="text-[var(--gd-teal)] hover:underline disabled:opacity-50"
             >
               {sending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
             </button>
             <button
               type="button"
-              className="auth__forgot"
               onClick={async () => {
                 await logout();
                 navigate('/login', { replace: true });
               }}
+              className="text-[var(--gd-muted)] hover:text-[var(--gd-ink)]"
             >
               Use another account
             </button>
           </div>
         </GlassCard>
       </div>
-    </>
+    </div>
   );
 }

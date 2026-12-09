@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon, type IconName } from '../Icon';
+import { Icon, type IconName } from '@/components/Icon';
 
 export function EmptyState({
   icon,
@@ -9,17 +9,17 @@ export function EmptyState({
 }: {
   icon: IconName;
   title: string;
-  body?: string;
+  body: string;
   action?: ReactNode;
 }) {
   return (
-    <div className="empty">
-      <div className="empty__icon">
-        <Icon name={icon} size={30} />
+    <div className="flex flex-col items-center text-center py-8 px-4 gap-3">
+      <div className="w-14 h-14 rounded-2xl grid place-items-center bg-[var(--gd-inner)] border border-[var(--gd-rim)] text-[var(--gd-teal)]">
+        <Icon name={icon} size={26} />
       </div>
-      <div className="empty__title">{title}</div>
-      {body && <p className="empty__body">{body}</p>}
-      {action && <div style={{ marginTop: 'var(--sp-3)' }}>{action}</div>}
+      <h3 className="text-[17px] font-extrabold tracking-tight">{title}</h3>
+      <p className="text-[13px] text-[var(--gd-muted)] max-w-[340px] leading-relaxed">{body}</p>
+      {action && <div className="pt-2">{action}</div>}
     </div>
   );
 }
