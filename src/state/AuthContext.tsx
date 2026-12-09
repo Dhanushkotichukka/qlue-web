@@ -11,7 +11,7 @@ import {
   EmailAuthProvider,
   onAuthStateChanged,
   reauthenticateWithCredential,
-  signInWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -38,6 +38,7 @@ export interface Profile {
 interface AuthCtx {
   user: User | null;
   isAuthenticated: boolean;
+  requiresEmailVerification: boolean;
   isInitializing: boolean;
   isLoading: boolean;
   error: string | null;
@@ -48,9 +49,13 @@ interface AuthCtx {
   isPremiumVoice: boolean;
 
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string) => Promise<boolean>;
   signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
+  sendEmailOtp: () => Promise<{ challengeId?: string; expiresAt?: string; resendAfterSeconds?: number; verified?: boolean }>;
+  verifyEmailOtp: (challengeId: string, code: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<string | null>;
+  deleteAccount: (password?: string) => Promise<string | null>;
   fetchProfileData: () => Promise<void>;
   updateUserProfile: (updates: Partial<{
     name: string;
@@ -71,7 +76,7 @@ const emptyProfile: Profile = {
   email: '',
   profession: '',
   skills: [],
-  voiceId: 'Tiffany',
+  voiceId: 'Ruth',
   voiceMode: 'cost_saver',
   photoUrl: '',
   displayName: '',
@@ -119,8 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: d.email ?? '',
         profession: d.profession ?? '',
         skills: [...(d.skills ?? [])],
-        voiceId: d.voiceId ?? 'Tiffany',
-        voiceMode: d.voiceMode ?? 'cost_saver',
+        voiceId: d.voiceId && d.voiceId !== 'Tiffany' ? d.voiceId : 'Ruth',
+        voiceMode: 'cost_saver',
         photoUrl: d.photoUrl ?? '',
         displayName: d.displayName ?? '',
       });
@@ -139,8 +144,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const wasNull = user === null;
         setUser(u);
         if (u) {
-          syncWithBackend();
-          if (wasNull) fetchProfileData();
+          const needsVerify =
+            !u.emailVerified && u.providerData.some((p) => p.providerId === 'password');
+          if (!needsVerify) {
+            syncWithBackend();
+            if (wasNull) fetchProfileData();
+          }
         }
         // Hold the splash for a beat so it doesn't flash.
         const elapsed = Date.now() - startRef.current;
@@ -167,8 +176,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (e: unknown) {
       if (axios.isAxiosError(e)) {
-        if (e.response?.status === 403) setError('EMAIL_NOT_VERIFIED');
-        else setError(e.response?.data?.details ?? 'Login failed.');
+        if (e.response?.status === 403) {
+          try {
+            await signInWithEmailAndPassword(auth(), email, password);
+          } catch {
+            setError('EMAIL_NOT_VERIFIED');
+          }
+        } else {
+          setError(e.response?.data?.details ?? e.response?.data?.message ?? 'Login failed.');
+        }
       } else if (e && typeof e === 'object' && 'code' in e) {
         setError(mapFirebaseError(String((e as { code: string }).code)));
       } else {
@@ -180,14 +196,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (email: string, password: string, displayName: string) => {
+    async (email: string, password: string, displayName: string): Promise<boolean> => {
       setLoading(true);
       setError(null);
       try {
         await api().post(Api.register, { email, password, displayName });
+        await signInWithEmailAndPassword(auth(), email, password);
+        return true;
       } catch (e: unknown) {
-        if (axios.isAxiosError(e)) setError(e.response?.data?.error ?? 'Registration failed.');
-        else setError('An unexpected error occurred.');
+        if (axios.isAxiosError(e)) {
+          setError(e.response?.data?.message ?? e.response?.data?.error ?? 'Registration failed.');
+        } else {
+          setError('An unexpected error occurred.');
+        }
+        return false;
       } finally {
         setLoading(false);
       }
@@ -233,8 +255,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      if (auth().currentUser) {
+        await api().post(Api.logout);
+      }
+    } catch {
+      /* best effort token revocation */
+    }
     await signOut(auth());
     setProfile(emptyProfile);
+  }, []);
+
+  const sendEmailOtp = useCallback(async () => {
+    const res = await api().post(Api.sendOtp, {});
+    return res.data ?? {};
+  }, []);
+
+  const verifyEmailOtp = useCallback(
+    async (challengeId: string, code: string) => {
+      await api().post(Api.verifyOtp, { challengeId, code });
+      const cur = auth().currentUser;
+      if (cur) {
+        await cur.reload();
+        await cur.getIdToken(true);
+        setUser(auth().currentUser);
+        await syncWithBackend();
+        await fetchProfileData();
+      }
+    },
+    [syncWithBackend, fetchProfileData],
+  );
+
+  const sendPasswordReset = useCallback(async (targetEmail: string): Promise<string | null> => {
+    try {
+      await sendPasswordResetEmail(auth(), targetEmail.trim());
+      return null;
+    } catch (e: unknown) {
+      const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: string }).code) : '';
+      if (code.includes('invalid-email')) return 'Please enter a valid email address.';
+      if (code.includes('too-many-requests')) return 'Too many requests. Try again later.';
+      return 'Could not send reset email. Please try again.';
+    }
+  }, []);
+
+  const deleteAccount = useCallback(async (password?: string): Promise<string | null> => {
+    try {
+      const cur = auth().currentUser;
+      if (!cur) return 'No signed-in account found.';
+      const hasPassword = cur.providerData.some((p) => p.providerId === 'password');
+      if (hasPassword && cur.email && password) {
+        const cred = EmailAuthProvider.credential(cur.email, password);
+        await reauthenticateWithCredential(cur, cred);
+      } else {
+        await cur.getIdToken(true);
+      }
+      await api().delete(Api.deleteAccount, { data: { confirmation: 'DELETE' } });
+      await signOut(auth());
+      setProfile(emptyProfile);
+      return null;
+    } catch (e: unknown) {
+      if (axios.isAxiosError(e)) {
+        return e.response?.data?.message ?? e.response?.data?.error ?? 'Account deletion failed.';
+      }
+      const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: string }).code) : '';
+      if (code.includes('wrong-password') || code.includes('invalid-credential')) {
+        return 'Incorrect password.';
+      }
+      if (code.includes('requires-recent-login')) {
+        return 'Please sign out and sign back in, then retry deleting your account.';
+      }
+      return 'Account deletion failed. Please try again.';
+    }
   }, []);
 
   const updateUserProfile = useCallback<AuthCtx['updateUserProfile']>(
@@ -308,7 +399,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateFcmToken = useCallback(async (token: string) => {
     try {
-      await api().post(Api.updateFcmToken, { token });
+      await api().post(Api.updateFcmToken, { fcmToken: token });
     } catch {
       /* best effort */
     }
@@ -317,10 +408,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const displayName = profile.displayName || user?.displayName || 'User';
   const email = profile.email || user?.email || '';
   const profileImageUrl = profile.photoUrl || user?.photoURL || '';
+  const requiresEmailVerification =
+    user !== null &&
+    !user.emailVerified &&
+    user.providerData.some((p) => p.providerId === 'password');
 
   const value: AuthCtx = {
     user,
-    isAuthenticated: user !== null,
+    isAuthenticated: user !== null && !requiresEmailVerification,
+    requiresEmailVerification,
     isInitializing,
     isLoading,
     error,
@@ -333,6 +429,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     signInWithGoogle,
     logout,
+    sendEmailOtp,
+    verifyEmailOtp,
+    sendPasswordReset,
+    deleteAccount,
     fetchProfileData,
     updateUserProfile,
     changePassword,

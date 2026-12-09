@@ -48,9 +48,9 @@ export function RegisterScreen() {
       return;
     }
     setLoading(true);
-    await register(email.trim(), password, name.trim());
+    const ok = await register(email.trim(), password, name.trim());
     setLoading(false);
-    if (!error) setSuccess(true);
+    if (ok) navigate('/verify-email', { replace: true });
   };
 
   const onGoogle = async () => {

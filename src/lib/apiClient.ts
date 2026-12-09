@@ -15,7 +15,10 @@ function createClient(): AxiosInstance {
   const client = axios.create({
     baseURL: Env.apiBaseUrl.replace(/\/+$/, ''),
     timeout: 60_000,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Qlue-Protocol': '2',
+    },
   });
 
   client.interceptors.request.use(

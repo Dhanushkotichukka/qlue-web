@@ -28,6 +28,10 @@ export function isEnvConfigured(): boolean {
 export const Api = {
   login: '/auth/login',
   register: '/auth/register',
+  sendOtp: '/auth/send-otp',
+  verifyOtp: '/auth/verify-otp',
+  logout: '/auth/logout',
+  deleteAccount: '/auth/account',
   googleLogin: '/auth/google',
   authSync: '/auth/sync',
   authProfile: '/auth/profile',
@@ -35,6 +39,7 @@ export const Api = {
 
   interviewInit: '/interview/init',
   interviewTerminate: '/interview/terminate',
+  feedbackRegenerate: '/interview/feedback/regenerate',
 
   resumeValidateHash: '/resume/validate-hash',
   resumeUploadUrl: '/resume/upload-url',

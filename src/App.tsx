@@ -5,6 +5,7 @@ import { SplashScreen } from './screens/SplashScreen';
 import { ConfigErrorScreen } from './screens/ConfigErrorScreen';
 import { LoginScreen } from './screens/auth/LoginScreen';
 import { RegisterScreen } from './screens/auth/RegisterScreen';
+import { VerifyEmailScreen } from './screens/auth/VerifyEmailScreen';
 import { TabsLayout } from './components/layout/TabsLayout';
 import { DashboardScreen } from './screens/tabs/DashboardScreen';
 import { PracticeScreen } from './screens/tabs/PracticeScreen';
@@ -19,14 +20,16 @@ import { HelpSupportScreen } from './screens/profile/HelpSupportScreen';
 import { type ReactNode } from 'react';
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, requiresEmailVerification } = useAuth();
   const location = useLocation();
+  if (requiresEmailVerification) return <Navigate to="/verify-email" replace />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
   return <>{children}</>;
 }
 
 function RedirectIfAuthed({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, requiresEmailVerification } = useAuth();
+  if (requiresEmailVerification) return <Navigate to="/verify-email" replace />;
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
@@ -42,6 +45,7 @@ export function App() {
       <Route path="/splash" element={<SplashScreen />} />
       <Route path="/login" element={<RedirectIfAuthed><LoginScreen /></RedirectIfAuthed>} />
       <Route path="/register" element={<RedirectIfAuthed><RegisterScreen /></RedirectIfAuthed>} />
+      <Route path="/verify-email" element={<VerifyEmailScreen />} />
 
       <Route
         element={

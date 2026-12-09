@@ -68,6 +68,7 @@ export function ProfileScreen() {
   const [sheet, setSheet] = useState<null | 'avatar' | 'avatarLib' | 'voice' | 'appearance' | 'skills'>(null);
   const [editField, setEditField] = useState<null | { title: string; value: string; onSave: (v: string) => void }>(null);
   const [pwOpen, setPwOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
@@ -222,6 +223,12 @@ export function ProfileScreen() {
               label="Change password"
               onClick={() => setPwOpen(true)}
             />
+            <SettingRow
+              icon="trash"
+              color="var(--error)"
+              label="Delete account"
+              onClick={() => setDeleteOpen(true)}
+            />
           </GlassCard>
         </div>
 
@@ -314,6 +321,10 @@ export function ProfileScreen() {
         currentVoice={auth.profile.voiceId}
         currentMode={auth.profile.voiceMode as VoiceMode}
         onSelect={async (voiceId, mode) => {
+          if (mode === 'premium' || voiceId === 'Tiffany') {
+            toast.info('Premium voices are currently locked. Choose a Cost Saver voice.');
+            return;
+          }
           try {
             await auth.updateUserProfile({ voiceId, voiceMode: mode });
             toast.success(`Voice updated to ${voiceId}`);
@@ -322,14 +333,17 @@ export function ProfileScreen() {
           }
         }}
         onModeChange={async (mode) => {
+          if (mode === 'premium') {
+            toast.info('Premium voices are currently locked.');
+            return;
+          }
           const stillValid = VOICES.some((v) => v.id === auth.profile.voiceId && v.mode === mode);
-          const fallback = mode === 'premium' ? 'Tiffany' : 'Ruth';
           try {
             await auth.updateUserProfile({
               voiceMode: mode,
-              voiceId: stillValid ? auth.profile.voiceId : fallback,
+              voiceId: stillValid ? auth.profile.voiceId : 'Ruth',
             });
-            toast.success(mode === 'premium' ? 'Premium voices enabled' : 'Cost Saver voices enabled');
+            toast.success('Cost Saver voices enabled');
           } catch {
             toast.error('Failed to update voice mode');
           }
@@ -419,6 +433,22 @@ export function ProfileScreen() {
         onDone={(msg, ok) => (ok ? toast.success(msg) : toast.error(msg))}
       />
 
+      {/* ---- delete account ---- */}
+      <DeleteAccountModal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        hasPassword={!!auth.user?.providerData.some((p) => p.providerId === 'password')}
+        onDelete={auth.deleteAccount}
+        onDone={(msg, ok) => {
+          if (ok) {
+            toast.success(msg);
+            navigate('/login', { replace: true });
+          } else {
+            toast.error(msg);
+          }
+        }}
+      />
+
       {/* ---- logout ---- */}
       <ConfirmDialog
         open={logoutOpen}
@@ -474,9 +504,10 @@ function VoiceSheet({
         <button
           className={cx('mode-chip', currentMode === 'premium' && 'mode-chip--active')}
           onClick={() => onModeChange('premium')}
+          style={{ opacity: 0.65 }}
         >
-          <b><Icon name="zap" size={15} /> Premium</b>
-          <span>Generative · Lifelike</span>
+          <b><Icon name="lock" size={15} /> Premium · Locked</b>
+          <span>Generative · Coming soon</span>
         </button>
       </div>
       <div className="stack gap-3" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
@@ -693,6 +724,88 @@ function ChangePasswordModal({
           </Button>
           <Button block loading={busy} onClick={submit}>
             Update
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* --------------------------------------------------------- delete account --- */
+function DeleteAccountModal({
+  open,
+  onClose,
+  hasPassword,
+  onDelete,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  hasPassword: boolean;
+  onDelete: (password?: string) => Promise<string | null>;
+  onDone: (msg: string, ok: boolean) => void;
+}) {
+  const [confirmText, setConfirmText] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setConfirmText('');
+      setPassword('');
+    }
+  }, [open]);
+
+  const submit = async () => {
+    if (confirmText.trim() !== 'DELETE') {
+      onDone('Type DELETE to confirm account deletion.', false);
+      return;
+    }
+    if (hasPassword && !password) {
+      onDone('Enter your current password to confirm.', false);
+      return;
+    }
+    setBusy(true);
+    const err = await onDelete(hasPassword ? password : undefined);
+    setBusy(false);
+    if (err == null) {
+      onClose();
+      onDone('Account scheduled for deletion.', true);
+    } else {
+      onDone(err, false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose}>
+      <h3 className="headline" style={{ color: 'var(--error)', marginBottom: 'var(--sp-2)' }}>
+        Delete account
+      </h3>
+      <p className="caption" style={{ marginBottom: 'var(--sp-5)' }}>
+        This permanently deletes your account, resumes, and interview history. Type{' '}
+        <strong>DELETE</strong> to confirm.
+      </p>
+      <div className="stack gap-4">
+        <TextField
+          label="Type DELETE"
+          placeholder="DELETE"
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+        />
+        {hasPassword && (
+          <TextField
+            label="Current password"
+            reveal
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+        <div className="row gap-3">
+          <Button variant="secondary" block onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant="danger" block loading={busy} onClick={submit}>
+            Delete forever
           </Button>
         </div>
       </div>
