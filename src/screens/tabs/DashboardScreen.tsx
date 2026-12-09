@@ -318,7 +318,7 @@ export function DashboardScreen() {
             </section>
 
             {/* Left Side Stack: Goal + Coach Tip */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 h-full">
               <section className="gd-glass-card rounded-[20px] p-4" data-gd-enter>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-[14px] font-extrabold tracking-tight">Practice milestone</h2>
@@ -338,16 +338,16 @@ export function DashboardScreen() {
                 </div>
               </section>
 
-              <section className="gd-glass-card rounded-[20px] p-4" data-gd-enter>
-                <div className="mb-2.5">
-                  <h2 className="text-[14px] font-extrabold tracking-tight">Coach tip</h2>
-                  <p className="text-[11px] text-[var(--gd-muted)] mt-0.5">Based on your latest feedback</p>
+              <section className="gd-glass-card rounded-[20px] p-4 flex-1 flex flex-col justify-between" data-gd-enter>
+                <div className="mb-3">
+                  <h2 className="text-[15px] font-extrabold tracking-tight">Coach tip</h2>
+                  <p className="text-[12px] text-[var(--gd-muted)] mt-0.5">Based on your latest feedback</p>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-xl grid place-items-center shrink-0 text-[var(--gd-teal)] bg-[color-mix(in_srgb,var(--gd-teal)_12%,var(--gd-inner))]">
-                    <Sparkles size={17} />
+                <div className="flex items-start gap-3 flex-1">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center shrink-0 text-[var(--gd-teal)] bg-[color-mix(in_srgb,var(--gd-teal)_12%,var(--gd-inner))]">
+                    <Sparkles size={18} />
                   </span>
-                  <p className="text-[12px] font-semibold leading-snug">
+                  <p className="text-[13px] font-semibold leading-relaxed">
                     {summary.tip || 'Keep practicing consistently to sharpen clarity and structure.'}
                   </p>
                 </div>
