@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Mic, MicOff, Send } from 'lucide-react';
 import { useInterview } from '@/state/InterviewContext';
 import { useAuth } from '@/state/AuthContext';
 import { useAppearance } from '@/state/AppearanceContext';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ParticleSphere } from '@/components/ui/ParticleSphere';
-import { Icon } from '@/components/Icon';
 import { isSttSupported } from '@/lib/sttService';
-import { cx } from '@/lib/utils';
 import type { VoiceMode } from '@/config/modules';
-import type { InterviewPhase } from '@/lib/interviewController';
-import './interview.css';
 
 const LOADING_MESSAGES: Record<string, string[]> = {
   RESUME: ['Analyzing your resume…', 'Scanning key skills and experience…', 'Preparing personalized questions…'],
@@ -19,22 +16,13 @@ const LOADING_MESSAGES: Record<string, string[]> = {
   HR: ['Analyzing behavioral patterns…', 'Calibrating question difficulty…', 'Preparing situational scenarios…'],
 };
 
-const ORB_COLOR: Record<InterviewPhase | 'connecting', string> = {
-  connecting: 'rgba(255,255,255,0.75)',
-  speaking: '#30d158',
-  listening: '#f5f5f0',
-  processing: '#5e8cff',
-  ready: '#ffffff',
-  error: '#ff6b6b',
-};
-
 const MODULE_ORB_COLOR: Record<string, string> = {
-  RESUME: '#0a84ff',
-  HR: '#ff375f',
-  JD: '#ff9f0a',
-  WEBSITE: '#5e5ce6',
-  INTRO: '#30d158',
-  SELF_INTRO: '#30d158',
+  RESUME: '#75dac0',
+  HR: '#ff9177',
+  JD: '#f1be58',
+  WEBSITE: '#72ecf1',
+  INTRO: '#75dac0',
+  SELF_INTRO: '#75dac0',
 };
 
 export function InterviewSessionScreen() {
@@ -57,15 +45,8 @@ export function InterviewSessionScreen() {
   const [showType, setShowType] = useState(!isSttSupported());
   const navigatedRef = useRef(false);
   const startedRef = useRef(false);
-  // Latches true once THIS mount's session is actually underway. The
-  // controller is a shared singleton, so on mount its snapshot still carries
-  // the PREVIOUS interview's isSessionEnded=true; without this guard the
-  // navigate effect below fires on that stale flag and bounces a freshly
-  // started interview straight to the old feedback report while the new
-  // session runs unseen in the background.
   const activatedRef = useRef(false);
 
-  // start the session once
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
@@ -73,13 +54,11 @@ export function InterviewSessionScreen() {
     controller.setVoice(auth.profile.voiceId, { voiceMode: auth.profile.voiceMode as VoiceMode });
     controller.initSession(moduleType, { resumeId, websiteUrl });
     return () => {
-      // leaving the screen ends any live session
       if (!controller.getSnapshot().isSessionEnded) controller.endSession();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // rotate loading messages while connecting
   useEffect(() => {
     if (!state.isConnecting) return;
     const id = setInterval(
@@ -89,10 +68,6 @@ export function InterviewSessionScreen() {
     return () => clearInterval(id);
   }, [state.isConnecting, moduleType]);
 
-  // navigate away on session end — but only for a session THIS screen started.
-  // We wait until the new session is observably underway (connecting or an
-  // active phase) before honouring isSessionEnded, so the stale ended-flag left
-  // on the shared controller by the previous interview can't trigger a bounce.
   useEffect(() => {
     if (
       state.isConnecting ||
@@ -111,12 +86,7 @@ export function InterviewSessionScreen() {
 
   const isTutor = moduleType === 'WEBSITE';
   const phase = state.phase;
-  const moduleAccent = MODULE_ORB_COLOR[moduleType.toUpperCase()] ?? '#30d158';
-  const orbColor = state.isConnecting
-    ? ORB_COLOR.connecting
-    : phase === 'speaking'
-      ? moduleAccent
-      : ORB_COLOR[phase];
+  const moduleAccent = MODULE_ORB_COLOR[moduleType.toUpperCase()] ?? '#75dac0';
 
   const statusText = useMemo(() => {
     if (state.isConnecting) {
@@ -128,13 +98,7 @@ export function InterviewSessionScreen() {
     return '';
   }, [state.isConnecting, phase, state.isStreamingText, state.silenceStrikes, msgIndex, moduleType]);
 
-  // The question is revealed only once the voice actually starts (the
-  // controller sets finalQuestionText on audio playback start), so the text
-  // and the spoken question land together instead of the text showing 3–5s
-  // ahead while the backend is still synthesizing speech. During connecting,
-  // streaming and processing we show only the orb + status.
   const aiText = state.isConnecting || state.isStreamingText ? '' : state.finalQuestionText;
-
   const userText =
     state.isListening && state.partialTranscript
       ? state.partialTranscript
@@ -154,51 +118,74 @@ export function InterviewSessionScreen() {
   };
 
   return (
-    <div className={cx('iv', `iv--${state.isConnecting ? 'connecting' : phase}`)} style={{ ['--orb' as string]: orbColor }}>
-      <div className="iv__grid" />
-
-      <div className="iv__bar">
-        <span className="iv__mode">{isTutor ? 'TUTOR MODE' : 'INTERVIEW MODE'}</span>
-        <button className="iv__end" onClick={() => setEndOpen(true)}>
+    <div
+      className="fixed inset-0 flex flex-col text-[#fff6e9] overflow-hidden"
+      style={{
+        background:
+          'radial-gradient(1000px 700px at 50% 42%, rgb(117 218 192 / 10%), transparent 70%), #181311',
+      }}
+    >
+      {/* Top Bar */}
+      <header className="relative z-10 flex items-center justify-between px-5 py-4">
+        <span className="px-3 py-1.5 rounded-full border border-white/15 bg-white/5 text-[10px] font-extrabold tracking-[0.22em] text-[#75dac0]">
+          {isTutor ? 'TUTOR MODE' : 'INTERVIEW MODE'}
+        </span>
+        <button
+          type="button"
+          onClick={() => setEndOpen(true)}
+          className="px-4 py-1.5 rounded-full border border-[#ff9177]/40 bg-[#ff9177]/15 text-[#ff9177] text-[11px] font-extrabold tracking-[0.14em] hover:bg-[#ff9177]/25 transition-colors"
+        >
           END
         </button>
-      </div>
+      </header>
 
-      <div className="iv__body">
-        {aiText && <div className={cx('iv__ai', isTutor && 'iv__ai--tutor')}>{aiText}</div>}
+      {/* Center Stage */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 gap-5 text-center max-w-[760px] mx-auto w-full">
+        {aiText && (
+          <div className="px-5 py-3.5 rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md text-[15px] sm:text-[17px] font-semibold leading-relaxed">
+            {aiText}
+          </div>
+        )}
 
-        <div className="iv__orb-wrap">
-          <ParticleSphere
-            moduleColor={moduleAccent}
-            isSpeaking={!state.isConnecting && phase === 'speaking'}
-            isListening={!state.isConnecting && phase === 'listening'}
-            animate={!reduceMotion}
-            size={256}
-          />
-        </div>
+        <ParticleSphere
+          moduleColor={moduleAccent}
+          isSpeaking={!state.isConnecting && phase === 'speaking'}
+          isListening={!state.isConnecting && phase === 'listening'}
+          animate={!reduceMotion}
+          size={256}
+        />
 
-        {userText && <div className="iv__user">{userText}</div>}
+        {userText && (
+          <div className="px-4 py-2.5 rounded-xl bg-white/10 text-[13.5px] text-[#e5d5c7] max-w-[560px]">
+            “{userText}”
+          </div>
+        )}
 
-        <div className="iv__status">{statusText}</div>
+        <div className="text-[12.5px] font-bold tracking-wide text-[#e5d5c7]/80">{statusText}</div>
+
         {state.silenceStrikes > 0 && (
-          <div className="iv__strikes">
+          <div className="flex items-center gap-2">
             {[0, 1, 2].map((i) => (
-              <span key={i} className={cx('iv__strike', i < state.silenceStrikes && 'iv__strike--on')} />
+              <span
+                key={i}
+                className={`w-2 h-2 rounded-full transition-colors ${
+                  i < state.silenceStrikes ? 'bg-[#ff9177]' : 'bg-white/20'
+                }`}
+              />
             ))}
           </div>
         )}
-      </div>
+      </main>
 
-      <div className="iv__foot">
+      {/* Footer Controls */}
+      <footer className="relative z-10 flex flex-col items-center gap-3 px-5 pb-7 pt-2">
         {state.errorMessage && (
-          <div className="iv__hint" style={{ color: '#ff9b9b' }}>
-            {state.errorMessage}
-          </div>
+          <div className="text-[12px] font-semibold text-[#ff9177]">{state.errorMessage}</div>
         )}
 
-        {!state.isConnecting && (
-          showType ? (
-            <div className="iv__type">
+        {!state.isConnecting &&
+          (showType ? (
+            <div className="flex items-center gap-2 w-full max-w-[520px] p-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md">
               <input
                 value={manual}
                 onChange={(e) => setManual(e.target.value)}
@@ -207,55 +194,65 @@ export function InterviewSessionScreen() {
                 }}
                 placeholder="Type your response…"
                 disabled={phase !== 'listening'}
+                className="flex-1 bg-transparent border-0 outline-none px-3 text-[13px] text-white placeholder:text-white/50"
               />
-              <button onClick={submitManual} aria-label="Send response">
-                <Icon name="send" size={20} />
+              <button
+                type="button"
+                onClick={submitManual}
+                aria-label="Send response"
+                className="w-10 h-10 rounded-full grid place-items-center bg-[#75dac0] text-[#181311]"
+              >
+                <Send size={16} />
               </button>
             </div>
           ) : (
             <button
-              className={cx('iv__mic', phase === 'listening' && 'iv__mic--on')}
+              type="button"
               onClick={() => {
                 if (phase === 'listening') controller.stopListeningAndSubmit();
               }}
               aria-label={phase === 'listening' ? 'Stop and submit' : 'Microphone'}
+              className={`w-16 h-16 rounded-full grid place-items-center border transition-all ${
+                phase === 'listening'
+                  ? 'bg-[#75dac0] text-[#181311] border-[#75dac0] scale-105 shadow-[0_0_28px_rgba(117,218,192,0.45)]'
+                  : 'bg-white/10 text-white/70 border-white/20'
+              }`}
             >
-              <Icon name={phase === 'listening' ? 'mic' : 'mic-off'} size={28} />
+              {phase === 'listening' ? <Mic size={26} /> : <MicOff size={26} />}
             </button>
-          )
-        )}
+          ))}
 
         {!state.isConnecting && isSttSupported() && (
-          <div className="iv__hint">
+          <div className="text-[11.5px] text-[#e5d5c7]/70">
             {showType ? (
               <>
                 Prefer voice?{' '}
-                <button onClick={() => setShowType(false)}>Use the microphone</button>
+                <button type="button" onClick={() => setShowType(false)} className="underline font-bold text-[#75dac0]">
+                  Use the microphone
+                </button>
               </>
             ) : (
               <>
                 Mic trouble?{' '}
-                <button onClick={() => setShowType(true)}>Type your answer</button>
+                <button type="button" onClick={() => setShowType(true)} className="underline font-bold text-[#75dac0]">
+                  Type your answer
+                </button>
               </>
             )}
           </div>
         )}
-      </div>
+      </footer>
 
       <ConfirmDialog
         open={endOpen}
-        title="End interview?"
-        message="Are you sure you want to end this session? You’ll get your feedback report."
+        title="End session"
+        message="Are you sure you want to end this session? Your responses so far will be evaluated."
         confirmLabel="End session"
-        cancelLabel="Keep going"
         destructive
-        icon="alert-triangle"
+        icon="log-out"
         loading={ending}
         onCancel={() => setEndOpen(false)}
-        onConfirm={() => {
-          setEndOpen(false);
-          endSession();
-        }}
+        onConfirm={endSession}
       />
     </div>
   );

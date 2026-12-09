@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, FileText, Plus, Trash2 } from 'lucide-react';
 import { useResumes } from '@/state/ResumeContext';
 import { useToast } from '@/components/ui/Toast';
-import { Ambient } from '@/components/layout/Ambient';
+import { StudioBackdrop } from '@/components/layout/StudioBackdrop';
 import { TopBar } from '@/components/layout/TopBar';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
@@ -9,11 +11,9 @@ import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Icon } from '@/components/Icon';
-import { formatBytes, cx } from '@/lib/utils';
+import { formatBytes } from '@/lib/utils';
 import { ParsedResumeView } from './ParsedResumeView';
 import type { Resume, ResumeStatus } from '@/types/resume';
-import './resume.css';
 
 const STATUS_LABEL: Record<ResumeStatus, string> = {
   pending: 'Pending',
@@ -24,6 +24,7 @@ const STATUS_LABEL: Record<ResumeStatus, string> = {
 };
 
 export function ResumeUploadScreen() {
+  const navigate = useNavigate();
   const { resumes, maxAllowed, isLoading, error, uploadResume, deleteResume, fetchResumes } =
     useResumes();
   const toast = useToast();
@@ -57,141 +58,130 @@ export function ResumeUploadScreen() {
   };
 
   return (
-    <>
-      <Ambient />
-      <TopBar title="Resumes" showBack titleAlign="left" />
-      <div className="page" style={{ paddingTop: 'var(--sp-5)' }}>
-        <div className="stack gap-4" style={{ marginBottom: 'var(--sp-5)' }}>
-          <div className="row between">
-            <div>
-              <div className="caption" style={{ fontWeight: 700, letterSpacing: '0.06em' }}>
-                MANAGEMENT CONSOLE
-              </div>
-              <div className="title">Your resumes</div>
-            </div>
-            <Button onClick={pickFile} loading={uploading} leading={<Icon name="plus" size={18} />}>
-              Upload
+    <div className="relative min-h-[100svh] text-[var(--gd-ink)] py-4 md:py-6 px-3 md:px-6">
+      <StudioBackdrop />
+      <div className="max-w-[820px] mx-auto">
+        <TopBar
+          title="Resumes"
+          showBack
+          actions={
+            <Button size="sm" onClick={pickFile} loading={uploading} leading={<Plus size={15} />}>
+              Upload PDF
             </Button>
-          </div>
-          <div className="caption">
-            {resumes.length}/{maxAllowed} used · PDF only, up to 5 MB
-          </div>
-        </div>
+          }
+        />
 
         <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={onFile} />
 
-        {uploading && (
-          <GlassCard pad="md" style={{ marginBottom: 'var(--sp-4)' }}>
-            <div className="row gap-4">
-              <span className="resume-item__icon">
-                <Spinner size={22} />
-              </span>
-              <div>
-                <div style={{ fontWeight: 700 }}>Analyzing resume…</div>
-                <div className="caption">Extracting information and generating your profile</div>
-              </div>
+        <main className="gd-glass-stage rounded-[28px] p-5 sm:p-7 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-[20px] font-extrabold tracking-tight">Your resumes</h2>
+              <p className="text-[12px] text-[var(--gd-muted)] mt-0.5">
+                {resumes.length}/{maxAllowed} used · PDF only, up to 5 MB
+              </p>
             </div>
-          </GlassCard>
-        )}
+          </div>
 
-        {isLoading && resumes.length === 0 ? (
-          <div className="loading-fill">
-            <Spinner size={34} />
-          </div>
-        ) : resumes.length === 0 && !uploading ? (
-          <GlassCard pad="lg" style={{ marginTop: 'var(--sp-4)' }}>
-            <EmptyState
-              icon="file-text"
-              title="No resumes uploaded"
-              body="Upload a PDF to build your interview profile."
-              action={<Button onClick={pickFile}>Upload resume</Button>}
-            />
-          </GlassCard>
-        ) : (
-          <div className="stack gap-3">
-            {resumes.map((r) => (
-              <GlassCard key={r.resumeId} pad="none" className="resume-item" as="article">
-                <button
-                  className="row gap-4 grow"
-                  style={{ textAlign: 'left', minWidth: 0 }}
-                  onClick={() => setPreview(r)}
-                >
-                  <span className="resume-item__icon">
-                    <Icon name="file-text" size={20} />
+          {uploading && (
+            <GlassCard pad="md" className="flex items-center gap-3">
+              <Spinner size={22} />
+              <div>
+                <div className="text-[13px] font-extrabold">Analyzing resume…</div>
+                <div className="text-[11.5px] text-[var(--gd-muted)]">
+                  Extracting information and generating your profile
+                </div>
+              </div>
+            </GlassCard>
+          )}
+
+          {isLoading && resumes.length === 0 ? (
+            <div className="min-h-[220px] grid place-items-center">
+              <Spinner size={30} />
+            </div>
+          ) : resumes.length === 0 ? (
+            <GlassCard pad="lg">
+              <EmptyState
+                icon="file-text"
+                title="No resumes yet"
+                body="Upload a PDF resume to unlock personalized Resume and Job Match interviews."
+                action={
+                  <Button onClick={pickFile} leading={<Plus size={16} />}>
+                    Upload resume
+                  </Button>
+                }
+              />
+            </GlassCard>
+          ) : (
+            <div className="space-y-2.5">
+              {resumes.map((r) => (
+                <GlassCard key={r.resumeId} pad="md" className="flex items-center gap-3">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[var(--gd-inner)] text-[var(--gd-teal)] shrink-0">
+                    <FileText size={18} />
                   </span>
-                  <span className="grow" style={{ minWidth: 0 }}>
-                    <span className="resume-item__name" style={{ display: 'block' }}>
-                      {r.fileName}
-                    </span>
-                    <span className="resume-item__meta row gap-2" style={{ display: 'flex' }}>
-                      {formatBytes(r.fileSize)} · PDF
-                      <span className={cx('status-pill', `status-pill--${r.status}`)}>
-                        {r.status === 'parsing' && <Spinner size={10} />}
-                        {STATUS_LABEL[r.status]}
-                      </span>
-                    </span>
-                  </span>
-                </button>
-                <button
-                  className="icon-btn"
-                  onClick={() => setDeleteId(r.resumeId)}
-                  aria-label="Delete resume"
-                >
-                  <Icon name="trash" size={18} color="var(--error)" />
-                </button>
-              </GlassCard>
-            ))}
-          </div>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/resume/${r.resumeId}`)}
+                    className="flex-1 min-w-0 text-left"
+                  >
+                    <div className="text-[13.5px] font-extrabold truncate">{r.fileName}</div>
+                    <div className="text-[11px] text-[var(--gd-muted)] mt-0.5">
+                      {formatBytes(r.fileSize)} · {STATUS_LABEL[r.status]}
+                      {r.isActive ? ' · Active' : ''}
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {r.parsedData && (
+                      <button
+                        type="button"
+                        onClick={() => setPreview(r)}
+                        aria-label="Quick preview"
+                        className="w-9 h-9 rounded-full grid place-items-center bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)]"
+                      >
+                        <Eye size={15} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDeleteId(r.resumeId)}
+                      aria-label="Delete resume"
+                      className="w-9 h-9 rounded-full grid place-items-center bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] text-[var(--gd-coral)]"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          )}
+        </main>
       </div>
 
-      {/* parsed preview */}
       <Modal open={!!preview} onClose={() => setPreview(null)} sheet>
         {preview && (
-          <>
-            <div className="row gap-3" style={{ marginBottom: 'var(--sp-5)' }}>
-              <span className="resume-item__icon">
-                <Icon name="file-text" size={20} />
-              </span>
-              <div className="grow" style={{ minWidth: 0 }}>
-                <h3 className="headline">Resume profile</h3>
-                <div className="caption" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {preview.fileName}
-                </div>
-              </div>
-              <button className="icon-btn" onClick={() => setPreview(null)} aria-label="Close">
-                <Icon name="x" size={22} />
-              </button>
-            </div>
-            <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
-              {preview.status === 'parsing' ? (
-                <div className="loading-fill" style={{ minHeight: '30vh' }}>
-                  <div className="stack gap-3" style={{ alignItems: 'center' }}>
-                    <Spinner size={30} />
-                    <span className="caption">Still parsing this resume…</span>
-                  </div>
-                </div>
-              ) : (
-                <ParsedResumeView data={preview.parsedData} />
-              )}
-            </div>
-          </>
+          <div className="space-y-4 pr-2">
+            <h3 className="text-[18px] font-extrabold truncate">{preview.fileName}</h3>
+            <ParsedResumeView data={preview.parsedData} />
+          </div>
         )}
       </Modal>
 
       <ConfirmDialog
         open={!!deleteId}
-        title="Delete resume?"
-        message="This will permanently remove your document."
+        title="Delete resume"
+        message="Are you sure you want to remove this resume?"
         confirmLabel="Delete"
         destructive
         icon="trash"
         onCancel={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId) deleteResume(deleteId);
+        onConfirm={async () => {
+          if (!deleteId) return;
+          const id = deleteId;
           setDeleteId(null);
+          await deleteResume(id);
+          toast.success('Resume deleted');
         }}
       />
-    </>
+    </div>
   );
 }

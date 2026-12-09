@@ -1,33 +1,37 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { cx } from '@/lib/utils';
+import { cn } from '@/lib/cn';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
+  pad?: 'none' | 'sm' | 'md' | 'lg';
+  interactive?: boolean;
   children: ReactNode;
-  /** solid card vs liquid glass */
-  variant?: 'glass' | 'card';
-  pad?: 'none' | 'md' | 'lg';
-  as?: 'div' | 'section' | 'article';
 }
 
 export function GlassCard({
-  children,
-  variant = 'glass',
   pad = 'md',
+  interactive = false,
   className,
-  as: Tag = 'div',
+  children,
   ...rest
 }: Props) {
+  const padClass = {
+    none: 'p-0',
+    sm: 'p-3',
+    md: 'p-4',
+    lg: 'p-6',
+  }[pad];
+
   return (
-    <Tag
-      className={cx(
-        variant,
-        pad === 'md' && 'card-pad',
-        pad === 'lg' && 'card-pad-lg',
+    <div
+      className={cn(
+        'gd-glass-card rounded-[20px] min-w-0',
+        padClass,
+        interactive && 'cursor-pointer transition-transform duration-150 hover:-translate-y-0.5',
         className,
       )}
       {...rest}
     >
       {children}
-    </Tag>
+    </div>
   );
 }

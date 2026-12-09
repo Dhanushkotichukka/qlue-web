@@ -1,31 +1,42 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Briefcase,
+  Camera,
+  Check,
+  ChevronRight,
+  HelpCircle,
+  Info,
+  Lock,
+  LogOut,
+  Mail,
+  Mic,
+  Play,
+  Plus,
+  Shield,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { useAuth } from '@/state/AuthContext';
-import { useDashboard } from '@/state/DashboardContext';
-import { useResumes } from '@/state/ResumeContext';
-import { useTheme } from '@/state/ThemeContext';
-import { useAppearance } from '@/state/AppearanceContext';
 import { useToast } from '@/components/ui/Toast';
-import { Ambient } from '@/components/layout/Ambient';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { TextField } from '@/components/ui/TextField';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Icon, type IconName } from '@/components/Icon';
+import { IDCardLanyard } from '@/components/ui/id-card-lanyard';
 import { VOICES, type VoiceMode } from '@/config/modules';
-import { cx } from '@/lib/utils';
-import './profile.css';
 
 const AVATAR_LIBRARY = [
   'https://api.dicebear.com/7.x/avataaars/png?seed=Felix&backgroundColor=b6e3f4',
-  'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka&backgroundColor=ffdfbf',
-  'https://api.dicebear.com/7.x/avataaars/png?seed=Charlie&backgroundColor=c0aede',
-  'https://api.dicebear.com/7.x/avataaars/png?seed=George&backgroundColor=d1d4f9',
-  'https://api.dicebear.com/7.x/avataaars/png?seed=Sophie&backgroundColor=ffd5dc',
-  'https://api.dicebear.com/7.x/avataaars/png?seed=Oliver&backgroundColor=c1f4c1',
+  'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka&backgroundColor=c0aede',
+  'https://api.dicebear.com/7.x/avataaars/png?seed=Liam&backgroundColor=d1d4f9',
+  'https://api.dicebear.com/7.x/avataaars/png?seed=Maya&backgroundColor=ffd5dc',
+  'https://api.dicebear.com/7.x/avataaars/png?seed=Oliver&backgroundColor=ffdfbf',
+  'https://api.dicebear.com/7.x/avataaars/png?seed=Zoe&backgroundColor=c1f0c1',
 ];
 
 function SettingRow({
@@ -35,22 +46,30 @@ function SettingRow({
   right,
   onClick,
 }: {
-  icon: IconName;
+  icon: ReactNode;
   color: string;
   label: string;
   right?: ReactNode;
   onClick?: () => void;
 }) {
   return (
-    <button className="set-row" onClick={onClick} type="button">
-      <span className="set-row__icon" style={{ background: `${color}22`, color }}>
-        <Icon name={icon} size={16} />
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-[var(--gd-inner)] transition-colors border-t first:border-t-0 border-[var(--gd-line)]"
+    >
+      <span
+        className="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+        style={{
+          color,
+          background: `color-mix(in srgb, ${color} 14%, var(--gd-inner))`,
+        }}
+      >
+        {icon}
       </span>
-      <span className="set-row__label">{label}</span>
-      <span className="set-row__right">
-        {right}
-        {onClick && <Icon name="chevron-right" size={16} color="var(--text-tertiary)" />}
-      </span>
+      <span className="flex-1 text-[15.5px] font-bold">{label}</span>
+      {right && <span className="text-[14px] text-[var(--gd-muted)] font-semibold">{right}</span>}
+      {onClick && <ChevronRight size={16} className="text-[var(--gd-muted)] shrink-0" />}
     </button>
   );
 }
@@ -58,22 +77,17 @@ function SettingRow({
 export function ProfileScreen() {
   const navigate = useNavigate();
   const auth = useAuth();
-  const { summary, fetchDashboardData } = useDashboard();
-  const { resumes, fetchResumes } = useResumes();
-  const theme = useTheme();
-  const appearance = useAppearance();
   const toast = useToast();
   const previewRef = useRef<HTMLAudioElement | null>(null);
 
-  const [sheet, setSheet] = useState<null | 'avatar' | 'avatarLib' | 'voice' | 'appearance' | 'skills'>(null);
+  const [sheet, setSheet] = useState<null | 'edit' | 'avatar' | 'avatarLib' | 'voice' | 'skills' | 'account'>(null);
   const [editField, setEditField] = useState<null | { title: string; value: string; onSave: (v: string) => void }>(null);
   const [pwOpen, setPwOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
-    fetchDashboardData();
-    fetchResumes();
+    auth.fetchProfileData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -88,233 +102,206 @@ export function ProfileScreen() {
     }
   };
 
-  const skillsRight =
-    auth.profile.skills.length === 0
-      ? 'Add skills'
-      : auth.profile.skills.length > 2
-        ? `${auth.profile.skills.slice(0, 2).join(', ')}…`
-        : auth.profile.skills.join(', ');
+  const generatedAvatarUrl = () => {
+    const clean = encodeURIComponent(auth.displayName.replace(/\s+/g, '+'));
+    return `https://ui-avatars.com/api/?name=${clean}&background=09644f&color=fff&size=256&bold=true`;
+  };
+
+  const skills = auth.profile.skills;
 
   return (
     <>
-      <div className="page" style={{ maxWidth: 760 }}>
-        <h1 className="practice__title" style={{ marginBottom: 'var(--sp-5)' }}>Profile</h1>
+      <IDCardLanyard
+        name={auth.displayName}
+        role={auth.profile.profession || 'Candidate'}
+        photoUrl={auth.profileImageUrl || undefined}
+        brand="QLUE"
+        brandTagline="AI Career Studio"
+        pillars={['Practice', 'Analyze', 'Grow']}
+        location={`${skills.length} Skills`}
+        idNumber={(auth.user?.uid?.slice(0, 8) || 'QL000001').toUpperCase()}
+        site={auth.email || 'qlue.ai'}
+        anchorX="50%"
+        anchorY={10}
+        zIndex={35}
+      />
 
-        {/* hero */}
-        <div className="pf__hero">
-          <button className="pf__avatar-wrap" onClick={() => setSheet('avatar')} aria-label="Change photo">
-            <Avatar name={auth.displayName} src={auth.profileImageUrl} size={88} />
-            <span className="pf__avatar-badge">
-              <Icon name="edit" size={12} />
-            </span>
-          </button>
-          <div className="grow">
-            <button
-              className="pf__name"
-              onClick={() =>
-                setEditField({
-                  title: 'Name',
-                  value: auth.displayName,
-                  onSave: (v) => auth.updateUserProfile({ name: v }),
-                })
-              }
-            >
-              {auth.displayName}
-              <Icon name="edit" size={14} color="var(--primary)" />
-            </button>
-            <button
-              onClick={() =>
-                setEditField({
-                  title: 'Profession',
-                  value: auth.profile.profession,
-                  onSave: (v) => auth.updateUserProfile({ profession: v }),
-                })
-              }
-              className={cx('pf__profession', !auth.profile.profession && 'pf__profession--empty')}
-              style={{ display: 'block', textAlign: 'left' }}
-            >
-              {auth.profile.profession || 'Tap to add profession'}
-            </button>
-            <div className="pf__ready">Interview ready</div>
-          </div>
+      <div className="min-h-[560px] flex flex-col justify-end items-center pt-[450px] pb-2">
+        <div className="gd-glass-rail relative z-40 rounded-[24px] sm:rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1.5 max-w-full">
+          <Button size="sm" variant="secondary" onClick={() => setSheet('edit')} leading={<User size={14} />}>
+            Edit ID
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setSheet('voice')} leading={<Mic size={14} />}>
+            Voice · {auth.profile.voiceId}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setSheet('account')} leading={<Shield size={14} />}>
+            Account
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => setLogoutOpen(true)}
+            leading={<LogOut size={14} />}
+          >
+            Sign out
+          </Button>
         </div>
+      </div>
 
-        {/* stats */}
-        <GlassCard pad="none" style={{ marginBottom: 'var(--sp-6)' }}>
-          <div className="pf__stats">
-            <div className="pf__stat">
-              <b>{summary.totalSessions}</b>
-              <span>Sessions</span>
-            </div>
-            <span className="pf__stat-div" />
-            <div className="pf__stat">
-              <b>{resumes.length}</b>
-              <span>Resumes</span>
-            </div>
-            <span className="pf__stat-div" />
-            <div className="pf__stat">
-              <b>{summary.averageScore > 0 ? `${summary.averageScore}%` : '—'}</b>
-              <span>Avg score</span>
+      {/* Edit ID Hub */}
+      <Modal open={sheet === 'edit'} onClose={() => setSheet(null)} sheet>
+        <div className="space-y-4 pr-2">
+          <div className="flex items-center gap-3">
+            <Avatar src={auth.profileImageUrl} name={auth.displayName} size={52} />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[18px] font-extrabold truncate">{auth.displayName}</h3>
+              <p className="text-[12px] text-[var(--gd-muted)] truncate">{auth.email}</p>
             </div>
           </div>
-        </GlassCard>
-
-        {/* career profile */}
-        <div className="pf__section">
-          <div className="pf__section-title">Career profile</div>
-          <GlassCard pad="none">
+          <GlassCard pad="none" className="overflow-hidden">
             <SettingRow
-              icon="briefcase"
-              color="var(--primary)"
-              label="Profession"
-              right={<span>{auth.profile.profession || 'Not set'}</span>}
-              onClick={() =>
-                setEditField({
-                  title: 'Profession',
-                  value: auth.profile.profession,
-                  onSave: (v) => auth.updateUserProfile({ profession: v }),
-                })
-              }
+              icon={<Camera size={16} />}
+              color="var(--gd-teal)"
+              label="Profile photo"
+              right="Change"
+              onClick={() => setSheet('avatar')}
             />
             <SettingRow
-              icon="code"
-              color="var(--success)"
+              icon={<User size={16} />}
+              color="var(--gd-teal)"
+              label="Display name"
+              right={auth.displayName}
+              onClick={() => {
+                setSheet(null);
+                setEditField({
+                  title: 'Display name',
+                  value: auth.displayName,
+                  onSave: (v) => auth.updateUserProfile({ name: v }),
+                });
+              }}
+            />
+            <SettingRow
+              icon={<Briefcase size={16} />}
+              color="var(--gd-ochre)"
+              label="Profession"
+              right={auth.profile.profession || 'Add role'}
+              onClick={() => {
+                setSheet(null);
+                setEditField({
+                  title: 'Profession',
+                  value: auth.profile.profession,
+                  onSave: (v) => auth.updateUserProfile({ profession: v }),
+                });
+              }}
+            />
+            <SettingRow
+              icon={<Sparkles size={16} />}
+              color="var(--gd-coral)"
               label="Skills"
-              right={<span>{skillsRight}</span>}
+              right={skills.length ? `${skills.length} added` : 'Add skills'}
               onClick={() => setSheet('skills')}
             />
           </GlassCard>
         </div>
+      </Modal>
 
-        {/* app preferences */}
-        <div className="pf__section">
-          <div className="pf__section-title">App preferences</div>
-          <GlassCard pad="none">
+      {/* Account & Support Hub */}
+      <Modal open={sheet === 'account'} onClose={() => setSheet(null)} sheet>
+        <div className="space-y-3 pr-2">
+          <h3 className="text-[18px] font-extrabold">Account & Support</h3>
+          <GlassCard pad="none" className="overflow-hidden">
             <SettingRow
-              icon="mic"
-              color="var(--primary)"
-              label="Voice model"
-              right={<span>{auth.profile.voiceId} · {auth.isPremiumVoice ? 'Premium' : 'Cost Saver'}</span>}
-              onClick={() => setSheet('voice')}
-            />
-          </GlassCard>
-        </div>
-
-        {/* account */}
-        <div className="pf__section">
-          <div className="pf__section-title">Account</div>
-          <GlassCard pad="none">
-            <SettingRow
-              icon="mail"
-              color="var(--success)"
+              icon={<Mail size={16} />}
+              color="var(--gd-teal)"
               label="Email address"
-              right={<span>{auth.email || '—'}</span>}
+              right={auth.email || '—'}
               onClick={() => toast.info('Email cannot be changed directly.')}
             />
             <SettingRow
-              icon="sparkles"
-              color="var(--primary)"
-              label="Appearance"
-              onClick={() => setSheet('appearance')}
-            />
-            <SettingRow
-              icon="lock"
-              color="var(--warning)"
+              icon={<Lock size={16} />}
+              color="var(--gd-ochre)"
               label="Change password"
-              onClick={() => setPwOpen(true)}
+              onClick={() => {
+                setSheet(null);
+                setPwOpen(true);
+              }}
             />
             <SettingRow
-              icon="trash"
-              color="var(--error)"
-              label="Delete account"
-              onClick={() => setDeleteOpen(true)}
-            />
-          </GlassCard>
-        </div>
-
-        {/* support */}
-        <div className="pf__section">
-          <div className="pf__section-title">Support</div>
-          <GlassCard pad="none">
-            <SettingRow
-              icon="help"
-              color="var(--module-resume)"
+              icon={<HelpCircle size={16} />}
+              color="var(--gd-teal)"
               label="Help & support"
-              onClick={() => navigate('/profile/help')}
+              onClick={() => {
+                setSheet(null);
+                navigate('/profile/help');
+              }}
             />
             <SettingRow
-              icon="info"
-              color="var(--text-tertiary)"
+              icon={<Trash2 size={16} />}
+              color="var(--gd-coral)"
+              label="Delete account"
+              onClick={() => {
+                setSheet(null);
+                setDeleteOpen(true);
+              }}
+            />
+            <SettingRow
+              icon={<Info size={16} />}
+              color="var(--gd-muted)"
               label="Version 2.0.0"
-              right={<span>Latest</span>}
+              right="Latest"
             />
           </GlassCard>
         </div>
+      </Modal>
 
-        <button className="pf__logout" onClick={() => setLogoutOpen(true)}>
-          <Icon name="log-out" size={18} />
-          Sign out
-        </button>
-      </div>
-
-      {/* ---- avatar picker ---- */}
+      {/* Avatar Picker */}
       <Modal open={sheet === 'avatar'} onClose={() => setSheet(null)} sheet>
-        <h3 className="headline text-center" style={{ marginBottom: 'var(--sp-5)' }}>Profile identity</h3>
-        <div className="row gap-4" style={{ justifyContent: 'space-around' }}>
+        <h3 className="text-[18px] font-extrabold mb-4">Profile identity</h3>
+        <div className="grid grid-cols-2 gap-3">
           <button
-            className="stack gap-3"
-            style={{ alignItems: 'center' }}
+            type="button"
             onClick={() => {
+              auth.updateUserProfile({ imageUrl: generatedAvatarUrl() });
               setSheet(null);
-              auth.updateUserProfile({
-                imageUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(auth.displayName)}&background=random`,
-              });
-              toast.success('Profile picture updated!');
+              toast.success('Generated avatar applied');
             }}
+            className="p-4 rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] flex flex-col items-center gap-2 text-[12.5px] font-bold"
           >
-            <span style={{ width: 64, height: 64, borderRadius: 'var(--r-lg)', background: 'var(--primary-tint)', color: 'var(--primary)', display: 'grid', placeItems: 'center' }}>
-              <Icon name="user" size={28} />
-            </span>
-            <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Generated</span>
+            <Sparkles size={20} style={{ color: 'var(--gd-teal)' }} />
+            Generate initials
           </button>
           <button
-            className="stack gap-3"
-            style={{ alignItems: 'center' }}
+            type="button"
             onClick={() => setSheet('avatarLib')}
+            className="p-4 rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] flex flex-col items-center gap-2 text-[12.5px] font-bold"
           >
-            <span style={{ width: 64, height: 64, borderRadius: 'var(--r-lg)', background: 'var(--success-tint)', color: 'var(--success)', display: 'grid', placeItems: 'center' }}>
-              <Icon name="sparkles" size={28} />
-            </span>
-            <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>Avatar library</span>
+            <Camera size={20} style={{ color: 'var(--gd-ochre)' }} />
+            Choose preset
           </button>
         </div>
       </Modal>
 
-      {/* ---- avatar library ---- */}
       <Modal open={sheet === 'avatarLib'} onClose={() => setSheet(null)} sheet>
-        <h3 className="headline" style={{ marginBottom: 'var(--sp-5)' }}>Avatar library</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--sp-4)' }}>
+        <h3 className="text-[18px] font-extrabold mb-4">Choose avatar</h3>
+        <div className="grid grid-cols-3 gap-3">
           {AVATAR_LIBRARY.map((url) => (
             <button
               key={url}
+              type="button"
               onClick={() => {
                 auth.updateUserProfile({ imageUrl: url });
                 setSheet(null);
-                toast.success('Avatar updated!');
+                toast.success('Avatar updated');
               }}
-              style={{
-                borderRadius: 'var(--r-md)',
-                overflow: 'hidden',
-                border: `2px solid ${auth.profileImageUrl === url ? 'var(--primary)' : 'var(--border)'}`,
-              }}
+              className="p-2 rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] grid place-items-center"
             >
-              <img src={url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} />
+              <Avatar src={url} size={56} />
             </button>
           ))}
         </div>
       </Modal>
 
-      {/* ---- voice selection ---- */}
+      {/* Voice Sheet */}
       <VoiceSheet
         open={sheet === 'voice'}
         onClose={() => setSheet(null)}
@@ -351,81 +338,23 @@ export function ProfileScreen() {
         onPreview={playPreview}
       />
 
-      {/* ---- appearance ---- */}
-      <Modal open={sheet === 'appearance'} onClose={() => setSheet(null)} sheet>
-        <div className="stack gap-2" style={{ marginBottom: 'var(--sp-5)' }}>
-          <h3 className="headline">Appearance</h3>
-          <p className="caption">Make Qlue yours — changes apply instantly everywhere.</p>
-        </div>
-
-        <div className="pf__section-title">Theme</div>
-        <SegmentedControl
-          options={[
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
-          value={theme.mode}
-          onChange={(v) => theme.setDark(v === 'dark')}
-        />
-
-        <div className="pf__section-title" style={{ marginTop: 'var(--sp-5)' }}>Glass style</div>
-        <SegmentedControl
-          options={[
-            { value: 'liquid', label: 'Liquid glass' },
-            { value: 'classic', label: 'Classic' },
-          ]}
-          value={appearance.glassStyle}
-          onChange={(v) => appearance.setGlassStyle(v)}
-        />
-
-        <div className="pf__section-title" style={{ marginTop: 'var(--sp-5)' }}>Glass intensity</div>
-        <input
-          type="range"
-          min={0.6}
-          max={1.4}
-          step={0.05}
-          value={appearance.glassIntensity}
-          onChange={(e) => appearance.setGlassIntensity(parseFloat(e.target.value))}
-        />
-        <div className="row between caption">
-          <span>Subtle</span>
-          <span>Heavy</span>
-        </div>
-
-        <div className="row between" style={{ marginTop: 'var(--sp-5)' }}>
-          <div>
-            <div style={{ fontWeight: 600 }}>Reduce motion</div>
-            <div className="caption">Calms ambient animations, saves battery</div>
-          </div>
-          <button
-            className={cx('switch', appearance.reduceMotion && 'switch--on')}
-            onClick={() => appearance.setReduceMotion(!appearance.reduceMotion)}
-            aria-pressed={appearance.reduceMotion}
-            aria-label="Reduce motion"
-          />
-        </div>
-      </Modal>
-
-      {/* ---- skills ---- */}
-      <SkillsSheet
+      {/* Skills */}
+      <SkillsModal
         open={sheet === 'skills'}
         onClose={() => setSheet(null)}
-        skills={auth.profile.skills}
-        onSave={(skills) => {
-          auth.updateUserProfile({ skills });
-          toast.success('Skills saved!');
-          setSheet(null);
+        skills={skills}
+        onSave={async (next) => {
+          await auth.updateUserProfile({ skills: next });
+          toast.success('Skills updated');
         }}
       />
 
-      {/* ---- edit field ---- */}
       <EditFieldModal
         field={editField}
         onClose={() => setEditField(null)}
         onSaved={(title) => toast.success(`${title} updated!`)}
       />
 
-      {/* ---- change password ---- */}
       <ChangePasswordModal
         open={pwOpen}
         onClose={() => setPwOpen(false)}
@@ -433,7 +362,6 @@ export function ProfileScreen() {
         onDone={(msg, ok) => (ok ? toast.success(msg) : toast.error(msg))}
       />
 
-      {/* ---- delete account ---- */}
       <DeleteAccountModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
@@ -449,7 +377,6 @@ export function ProfileScreen() {
         }}
       />
 
-      {/* ---- logout ---- */}
       <ConfirmDialog
         open={logoutOpen}
         title="Sign out"
@@ -468,7 +395,6 @@ export function ProfileScreen() {
   );
 }
 
-/* ---------------------------------------------------------------- voice --- */
 function VoiceSheet({
   open,
   onClose,
@@ -489,62 +415,84 @@ function VoiceSheet({
   const visible = VOICES.filter((v) => v.mode === currentMode);
   return (
     <Modal open={open} onClose={onClose} sheet>
-      <div className="stack gap-2" style={{ marginBottom: 'var(--sp-4)' }}>
-        <h3 className="headline">Voice model</h3>
-        <p className="caption">Choose a voice mode, then pick a persona.</p>
-      </div>
-      <div className="row gap-3" style={{ marginBottom: 'var(--sp-5)' }}>
-        <button
-          className={cx('mode-chip', currentMode === 'cost_saver' && 'mode-chip--active')}
-          onClick={() => onModeChange('cost_saver')}
-        >
-          <b><Icon name="shield" size={15} /> Cost Saver</b>
-          <span>Neural · Free-tier</span>
-        </button>
-        <button
-          className={cx('mode-chip', currentMode === 'premium' && 'mode-chip--active')}
-          onClick={() => onModeChange('premium')}
-          style={{ opacity: 0.65 }}
-        >
-          <b><Icon name="lock" size={15} /> Premium · Locked</b>
-          <span>Generative · Coming soon</span>
-        </button>
-      </div>
-      <div className="stack gap-3" style={{ maxHeight: '46vh', overflowY: 'auto' }}>
-        {visible.map((v) => {
-          const active = currentVoice === v.id;
-          return (
-            <div key={v.id} className={cx('voice-row', active && 'voice-row--active')}>
-              <button
-                className="row gap-3 grow"
-                style={{ textAlign: 'left' }}
-                onClick={() => onSelect(v.id, v.mode)}
-              >
-                <span className={cx('voice-row__badge', active && 'voice-row__badge--active')}>
-                  <Icon name={active ? 'check' : 'user'} size={18} />
-                </span>
-                <span className="grow">
-                  <span style={{ display: 'block', fontWeight: 700 }}>{v.id}</span>
-                  <span className="caption">{v.descriptor}</span>
-                </span>
-              </button>
-              <button
-                className="icon-btn"
-                onClick={() => onPreview(v.id)}
-                aria-label={`Preview ${v.id}`}
-              >
-                <Icon name="play" size={18} color="var(--primary)" />
-              </button>
+      <div className="space-y-4 pr-2">
+        <div>
+          <h3 className="text-[18px] font-extrabold">Voice model</h3>
+          <p className="text-[12px] text-[var(--gd-muted)] mt-1">
+            Choose a voice persona for AI interviews.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => onModeChange('cost_saver')}
+            className={`p-3 rounded-xl border text-left transition-colors ${
+              currentMode === 'cost_saver'
+                ? 'border-[var(--gd-teal)] bg-[var(--gd-raised)]'
+                : 'border-[var(--gd-line)] bg-[var(--gd-inner)]'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
+              <Shield size={14} /> Cost Saver
             </div>
-          );
-        })}
+            <div className="text-[11px] text-[var(--gd-muted)] mt-0.5">Neural · Free-tier</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onModeChange('premium')}
+            style={{ opacity: 0.65 }}
+            className="p-3 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] text-left"
+          >
+            <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
+              <Lock size={14} /> Premium · Locked
+            </div>
+            <div className="text-[11px] text-[var(--gd-muted)] mt-0.5">Generative · Coming soon</div>
+          </button>
+        </div>
+
+        <div className="space-y-2 max-h-[42vh] overflow-y-auto">
+          {visible.map((v) => {
+            const active = currentVoice === v.id;
+            return (
+              <div
+                key={v.id}
+                className={`flex items-center gap-3 p-3 rounded-xl border ${
+                  active
+                    ? 'border-[var(--gd-teal)] bg-[var(--gd-raised)]'
+                    : 'border-[var(--gd-line)] bg-[var(--gd-inner)]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelect(v.id, v.mode)}
+                  className="flex items-center gap-3 flex-1 text-left"
+                >
+                  <span className="w-8 h-8 rounded-full grid place-items-center bg-[var(--gd-surface)] border border-[var(--gd-line)]">
+                    {active ? <Check size={15} style={{ color: 'var(--gd-teal)' }} /> : <User size={15} />}
+                  </span>
+                  <span>
+                    <span className="block text-[13px] font-extrabold">{v.id}</span>
+                    <span className="block text-[11px] text-[var(--gd-muted)]">{v.descriptor}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onPreview(v.id)}
+                  aria-label={`Preview ${v.id}`}
+                  className="w-9 h-9 rounded-full grid place-items-center bg-[var(--gd-surface)] border border-[var(--gd-line)]"
+                >
+                  <Play size={15} style={{ color: 'var(--gd-teal)' }} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </Modal>
   );
 }
 
-/* ---------------------------------------------------------------- skills --- */
-function SkillsSheet({
+function SkillsModal({
   open,
   onClose,
   skills,
@@ -553,116 +501,109 @@ function SkillsSheet({
   open: boolean;
   onClose: () => void;
   skills: string[];
-  onSave: (skills: string[]) => void;
+  onSave: (next: string[]) => Promise<void>;
 }) {
-  const [local, setLocal] = useState<string[]>(skills);
-  const [draft, setDraft] = useState('');
+  const [input, setInput] = useState('');
+  const [list, setList] = useState<string[]>(skills);
   useEffect(() => {
-    if (open) setLocal(skills);
+    if (open) setList(skills);
   }, [open, skills]);
 
   const add = () => {
-    const s = draft.trim();
-    if (s && !local.includes(s)) {
-      setLocal((l) => [...l, s]);
-      setDraft('');
-    }
+    const v = input.trim();
+    if (!v || list.includes(v)) return;
+    setList([...list, v]);
+    setInput('');
   };
 
   return (
     <Modal open={open} onClose={onClose} sheet>
-      <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
-        <h3 className="headline">Manage skills</h3>
-        <span className="caption" style={{ color: 'var(--primary)', fontWeight: 700 }}>{local.length} total</span>
-      </div>
-      <div className="row gap-3" style={{ alignItems: 'flex-end', marginBottom: 'var(--sp-5)' }}>
-        <div className="grow">
+      <div className="space-y-4 pr-2">
+        <h3 className="text-[18px] font-extrabold">Skills</h3>
+        <div className="flex gap-2">
           <TextField
-            label="Add new skill"
-            placeholder="e.g. System Design"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                add();
-              }
-            }}
+            placeholder="e.g. TypeScript, System Design"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())}
           />
+          <Button variant="secondary" onClick={add} leading={<Plus size={15} />}>
+            Add
+          </Button>
         </div>
-        <Button onClick={add} leading={<Icon name="plus" size={18} />}>Add</Button>
-      </div>
-      <div className="pf__section-title">Current skills</div>
-      {local.length === 0 ? (
-        <p className="caption text-center" style={{ padding: 'var(--sp-5) 0' }}>
-          No skills added yet. Add your first skill above.
-        </p>
-      ) : (
-        <div className="row wrap gap-2" style={{ marginBottom: 'var(--sp-5)' }}>
-          {local.map((s) => (
-            <span key={s} className="skill-chip">
+        <div className="flex flex-wrap gap-2">
+          {list.map((s) => (
+            <span
+              key={s}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--gd-inner)] border border-[var(--gd-line)] text-[12px] font-bold"
+            >
               {s}
               <button
-                className="icon-btn"
-                style={{ width: 22, height: 22 }}
-                onClick={() => setLocal((l) => l.filter((x) => x !== s))}
+                type="button"
+                onClick={() => setList(list.filter((x) => x !== s))}
                 aria-label={`Remove ${s}`}
               >
-                <Icon name="x" size={13} color="var(--error)" />
+                <X size={13} />
               </button>
             </span>
           ))}
         </div>
-      )}
-      <Button block variant="primary" onClick={() => onSave(local)}>
-        Save skills
-      </Button>
-    </Modal>
-  );
-}
-
-/* ------------------------------------------------------------- edit field --- */
-function EditFieldModal({
-  field,
-  onClose,
-  onSaved,
-}: {
-  field: null | { title: string; value: string; onSave: (v: string) => void };
-  onClose: () => void;
-  onSaved: (title: string) => void;
-}) {
-  const [value, setValue] = useState('');
-  useEffect(() => {
-    if (field) setValue(field.value);
-  }, [field]);
-  if (!field) return null;
-  return (
-    <Modal open={!!field} onClose={onClose}>
-      <h3 className="headline" style={{ marginBottom: 'var(--sp-5)' }}>Edit {field.title.toLowerCase()}</h3>
-      <div className="stack gap-5">
-        <TextField
-          label={field.title}
-          placeholder={`Enter ${field.title.toLowerCase()}`}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          autoFocus
-        />
         <Button
           block
-          onClick={() => {
-            field.onSave(value.trim());
+          onClick={async () => {
+            await onSave(list);
             onClose();
-            onSaved(field.title);
           }}
         >
-          Save changes
+          Save skills
         </Button>
       </div>
     </Modal>
   );
 }
 
-/* ---------------------------------------------------------- change pw --- */
+function EditFieldModal({
+  field,
+  onClose,
+  onSaved,
+}: {
+  field: { title: string; value: string; onSave: (v: string) => void } | null;
+  onClose: () => void;
+  onSaved: (title: string) => void;
+}) {
+  const [val, setVal] = useState('');
+  useEffect(() => {
+    if (field) setVal(field.value);
+  }, [field]);
+
+  return (
+    <Modal open={!!field} onClose={onClose}>
+      {field && (
+        <div className="space-y-4 pr-2">
+          <h3 className="text-[18px] font-extrabold">Edit {field.title}</h3>
+          <TextField value={val} onChange={(e) => setVal(e.target.value)} autoFocus />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" block onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              block
+              onClick={() => {
+                if (!val.trim()) return;
+                field.onSave(val.trim());
+                onSaved(field.title);
+                onClose();
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 function ChangePasswordModal({
   open,
   onClose,
@@ -688,16 +629,8 @@ function ChangePasswordModal({
   }, [open]);
 
   const submit = async () => {
-    if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
-      onDone('New password must be 8+ characters with letters and numbers.', false);
-      return;
-    }
-    if (next !== confirm) {
-      onDone('New passwords do not match.', false);
-      return;
-    }
-    if (next === current) {
-      onDone('New password must differ from the current one.', false);
+    if (!current || !next || next !== confirm) {
+      onDone('Check your password fields and try again.', false);
       return;
     }
     setBusy(true);
@@ -713,12 +646,12 @@ function ChangePasswordModal({
 
   return (
     <Modal open={open} onClose={onClose}>
-      <h3 className="headline" style={{ marginBottom: 'var(--sp-5)' }}>Change password</h3>
-      <div className="stack gap-4">
+      <h3 className="text-[18px] font-extrabold mb-4">Change password</h3>
+      <div className="space-y-3">
         <TextField label="Current password" reveal value={current} onChange={(e) => setCurrent(e.target.value)} />
         <TextField label="New password" reveal placeholder="Min 8, letters + numbers" value={next} onChange={(e) => setNext(e.target.value)} />
         <TextField label="Confirm new password" reveal value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        <div className="row gap-3">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
           <Button variant="secondary" block onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -731,7 +664,6 @@ function ChangePasswordModal({
   );
 }
 
-/* --------------------------------------------------------- delete account --- */
 function DeleteAccountModal({
   open,
   onClose,
@@ -778,14 +710,14 @@ function DeleteAccountModal({
 
   return (
     <Modal open={open} onClose={onClose}>
-      <h3 className="headline" style={{ color: 'var(--error)', marginBottom: 'var(--sp-2)' }}>
+      <h3 className="text-[18px] font-extrabold mb-1.5" style={{ color: 'var(--gd-coral)' }}>
         Delete account
       </h3>
-      <p className="caption" style={{ marginBottom: 'var(--sp-5)' }}>
+      <p className="text-[12.5px] text-[var(--gd-muted)] mb-4">
         This permanently deletes your account, resumes, and interview history. Type{' '}
         <strong>DELETE</strong> to confirm.
       </p>
-      <div className="stack gap-4">
+      <div className="space-y-3">
         <TextField
           label="Type DELETE"
           placeholder="DELETE"
@@ -800,7 +732,7 @@ function DeleteAccountModal({
             onChange={(e) => setPassword(e.target.value)}
           />
         )}
-        <div className="row gap-3">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
           <Button variant="secondary" block onClick={onClose} disabled={busy}>
             Cancel
           </Button>

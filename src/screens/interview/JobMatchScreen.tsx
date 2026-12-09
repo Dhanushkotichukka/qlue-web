@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowUpRight, CheckCircle2, FileText, Link as LinkIcon, UploadCloud, XCircle } from 'lucide-react';
+import axios from 'axios';
 import { useResumes } from '@/state/ResumeContext';
 import { useToast } from '@/components/ui/Toast';
-import { Ambient } from '@/components/layout/Ambient';
+import { StudioBackdrop } from '@/components/layout/StudioBackdrop';
 import { TopBar } from '@/components/layout/TopBar';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextField, TextArea } from '@/components/ui/TextField';
 import { SemiCircleGauge } from '@/components/charts/SemiCircleGauge';
-import { Icon } from '@/components/Icon';
 import { api } from '@/lib/apiClient';
 import { Api } from '@/config/env';
-import axios from 'axios';
-import { cx } from '@/lib/utils';
 import type { Resume } from '@/types/resume';
 
 type Source = 'link' | 'pdf' | 'paste';
@@ -29,9 +28,9 @@ interface MatchResult {
 }
 
 function scoreColor(v: number): string {
-  if (v >= 75) return '#34c759';
-  if (v >= 50) return '#ff9500';
-  return '#ff3b30';
+  if (v >= 75) return 'var(--gd-teal)';
+  if (v >= 50) return 'var(--gd-ochre)';
+  return 'var(--gd-coral)';
 }
 
 export function JobMatchScreen() {
@@ -49,9 +48,7 @@ export function JobMatchScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetchResumes().then(() => {
-      // default selection handled by effect below
-    });
+    fetchResumes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -145,32 +142,36 @@ export function JobMatchScreen() {
     }
   };
 
-  return (
-    <>
-      <Ambient />
-      <TopBar title="Job Match" showBack />
-      <div className="page page-narrow" style={{ paddingTop: 'var(--sp-5)' }}>
-        <GlassCard pad="lg">
-          <SegmentedControl<Source>
-            options={[
-              { value: 'link', label: 'Link' },
-              { value: 'pdf', label: 'PDF' },
-              { value: 'paste', label: 'Paste' },
-            ]}
-            value={source}
-            onChange={setSource}
-          />
+  const matchScore = Math.round(result?.matchScore ?? 0);
 
-          <div style={{ marginTop: 'var(--sp-4)' }}>
+  return (
+    <div className="relative min-h-[100svh] text-[var(--gd-ink)] py-4 md:py-6 px-3 md:px-6">
+      <StudioBackdrop />
+      <div className="max-w-[680px] mx-auto">
+        <TopBar title="Job Match" showBack />
+
+        <main className="gd-glass-stage rounded-[28px] p-5 sm:p-7 space-y-5">
+          <GlassCard pad="lg" className="space-y-4">
+            <SegmentedControl<Source>
+              options={[
+                { value: 'link', label: 'Link' },
+                { value: 'pdf', label: 'PDF' },
+                { value: 'paste', label: 'Paste' },
+              ]}
+              value={source}
+              onChange={setSource}
+            />
+
             {source === 'link' && (
               <TextField
                 placeholder="https://company.com/careers/job-id"
-                leading={<Icon name="link" size={18} />}
+                leading={<LinkIcon size={16} />}
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 inputMode="url"
               />
             )}
+
             {source === 'paste' && (
               <TextArea
                 placeholder="Paste the full job description here…"
@@ -179,145 +180,141 @@ export function JobMatchScreen() {
                 rows={7}
               />
             )}
+
             {source === 'pdf' && (
               <>
                 <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={onPickPdf} />
                 <button
+                  type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="stack gap-2"
-                  style={{
-                    width: '100%',
-                    alignItems: 'center',
-                    padding: 'var(--sp-6)',
-                    borderRadius: 'var(--r-md)',
-                    border: `1.5px ${pdf ? 'solid var(--primary)' : 'dashed var(--border)'}`,
-                    background: 'var(--bg-secondary)',
-                    color: pdf ? 'var(--text)' : 'var(--text-tertiary)',
-                  }}
+                  className="w-full flex flex-col items-center gap-2 p-6 rounded-2xl border border-dashed border-[var(--gd-rim)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] transition-colors"
                 >
-                  <Icon name={pdf ? 'file-text' : 'upload-cloud'} size={26} color={pdf ? 'var(--primary)' : 'var(--text-tertiary)'} />
-                  <span style={{ fontWeight: pdf ? 700 : 500, fontSize: '0.9rem' }}>
+                  {pdf ? (
+                    <FileText size={24} style={{ color: 'var(--gd-teal)' }} />
+                  ) : (
+                    <UploadCloud size={24} className="text-[var(--gd-muted)]" />
+                  )}
+                  <span className="text-[13px] font-bold">
                     {pdf ? pdf.name : 'Tap to choose a job description PDF'}
                   </span>
-                  {pdf && <span className="caption" style={{ color: 'var(--primary)' }}>Tap to change</span>}
                 </button>
               </>
             )}
-          </div>
 
-          <div className="pf__section-title" style={{ marginTop: 'var(--sp-5)' }}>Resume</div>
-          {resumes.length === 0 ? (
-            <button className="text-primary" style={{ fontWeight: 600 }} onClick={() => navigate('/resume/upload')}>
-              No resumes yet — tap to upload one
-            </button>
-          ) : (
-            <div className="row wrap gap-2">
-              {resumes.map((r) => {
-                const sel = selected?.resumeId === r.resumeId;
-                return (
-                  <button
-                    key={r.resumeId}
-                    className={cx('module-card__chip', sel && 'resume-pick--active')}
-                    style={sel ? { borderColor: 'var(--primary)', background: 'var(--primary-tint-weak)' } : undefined}
-                    onClick={() => setSelected(r)}
-                  >
-                    <Icon name="file-text" size={14} color={sel ? 'var(--primary)' : 'var(--text-tertiary)'} />
-                    <span style={{ maxWidth: 160 }}>{r.fileName}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <Button block loading={analyzing} onClick={analyze} style={{ marginTop: 'var(--sp-5)' }}>
-            Analyze match
-          </Button>
-        </GlassCard>
-
-        {result && (
-          <GlassCard pad="lg" style={{ marginTop: 'var(--sp-5)' }}>
-            <div style={{ display: 'grid', placeItems: 'center' }}>
-              <SemiCircleGauge
-                progress={(result.matchScore ?? 0) / 100}
-                color={scoreColor(result.matchScore ?? 0)}
-                size={200}
-                center={
-                  <>
-                    <span style={{ fontSize: '2.2rem', fontWeight: 800, color: scoreColor(result.matchScore ?? 0), lineHeight: 1 }}>
-                      {result.matchScore ?? 0}%
-                    </span>
-                    <span className="caption">Profile match</span>
-                  </>
-                }
-              />
-            </div>
-            <div className="text-center headline" style={{ marginTop: 'var(--sp-2)' }}>
-              {result.roleTitle ?? 'Unknown role'}
-            </div>
-            {result.verdict && (
-              <p className="body text-center" style={{ marginTop: 'var(--sp-3)' }}>
-                {result.verdict}
-              </p>
-            )}
-
-            {result.matchedSkills && result.matchedSkills.length > 0 && (
-              <div style={{ marginTop: 'var(--sp-5)' }}>
-                <div className="pf__section-title" style={{ color: 'var(--success)' }}>You match</div>
-                <div className="stack gap-2">
-                  {result.matchedSkills.map((s, i) => (
-                    <div key={i} className="row gap-2">
-                      <Icon name="check" size={14} color="var(--success)" />
-                      <span style={{ fontSize: '0.9rem' }}>{s}</span>
-                    </div>
-                  ))}
-                </div>
+            <div className="pt-1 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--gd-muted)]">
+                Resume
               </div>
-            )}
-
-            {result.missingSkills && result.missingSkills.length > 0 && (
-              <div style={{ marginTop: 'var(--sp-5)' }}>
-                <div className="pf__section-title" style={{ color: 'var(--warning)' }}>Gaps to prepare for</div>
-                <div className="stack gap-2">
-                  {result.missingSkills.map((s, i) => (
-                    <div key={i} className="row gap-2">
-                      <Icon name="alert-circle" size={14} color="var(--warning)" />
-                      <span style={{ fontSize: '0.9rem' }}>{s}</span>
-                    </div>
+              {resumes.length === 0 ? (
+                <Button variant="secondary" onClick={() => navigate('/resume/upload')}>
+                  Upload a resume first
+                </Button>
+              ) : (
+                <select
+                  value={selected?.resumeId ?? ''}
+                  onChange={(e) =>
+                    setSelected(resumes.find((r) => r.resumeId === e.target.value) ?? null)
+                  }
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] text-[13px] font-bold"
+                >
+                  {resumes.map((r) => (
+                    <option key={r.resumeId} value={r.resumeId}>
+                      {r.fileName} ({r.status})
+                    </option>
                   ))}
-                </div>
-              </div>
-            )}
+                </select>
+              )}
+            </div>
 
-            <div style={{ marginTop: 'var(--sp-5)' }}>
-              {result.eligible ? (
+            <Button block size="lg" loading={analyzing} onClick={analyze}>
+              Analyze match
+            </Button>
+          </GlassCard>
+
+          {result && (
+            <GlassCard pad="lg" className="space-y-5">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[var(--gd-muted)]">
+                    Match result
+                  </div>
+                  <h2 className="text-[20px] font-extrabold mt-0.5">
+                    {result.roleTitle || 'Target Role'}
+                  </h2>
+                  {result.verdict && (
+                    <p className="text-[13px] text-[var(--gd-muted)] mt-1">{result.verdict}</p>
+                  )}
+                </div>
+                <SemiCircleGauge
+                  progress={matchScore / 100}
+                  color={scoreColor(matchScore)}
+                  size={126}
+                  center={
+                    <>
+                      <span
+                        className="text-[26px] font-black leading-none"
+                        style={{ color: scoreColor(matchScore) }}
+                      >
+                        {matchScore}%
+                      </span>
+                      <span className="text-[9px] font-extrabold text-[var(--gd-muted)]">MATCH</span>
+                    </>
+                  }
+                />
+              </div>
+
+              {!!result.matchedSkills?.length && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[12px] font-extrabold" style={{ color: 'var(--gd-teal)' }}>
+                    <CheckCircle2 size={15} /> Matched skills
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {result.matchedSkills.map((s) => (
+                      <span
+                        key={s}
+                        className="px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[var(--gd-inner)] border border-[var(--gd-line)]"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!!result.missingSkills?.length && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[12px] font-extrabold" style={{ color: 'var(--gd-coral)' }}>
+                    <XCircle size={15} /> Missing skills
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {result.missingSkills.map((s) => (
+                      <span
+                        key={s}
+                        className="px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[var(--gd-inner)] border border-[var(--gd-line)]"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {result.eligible !== false && selected && (
                 <Button
                   block
-                  leading={<Icon name="play" size={18} />}
+                  size="lg"
+                  trailing={<ArrowUpRight size={15} />}
                   onClick={() =>
-                    navigate(`/interview/session/new?moduleType=JD&resumeId=${selected?.resumeId}`)
+                    navigate(`/interview/session/new?moduleType=JD&resumeId=${selected.resumeId}`)
                   }
                 >
                   Start practice interview
                 </Button>
-              ) : (
-                <div
-                  style={{
-                    padding: 'var(--sp-4)',
-                    borderRadius: 'var(--r-md)',
-                    background: 'var(--warning-tint)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.9rem',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  This job doesn’t match your profile yet — you need {result.threshold ?? 60}% or more to
-                  unlock a tailored practice interview. Strengthen the gaps above or try a closer-fitting role.
-                </div>
               )}
-            </div>
-          </GlassCard>
-        )}
+            </GlassCard>
+          )}
+        </main>
       </div>
-    </>
+    </div>
   );
 }

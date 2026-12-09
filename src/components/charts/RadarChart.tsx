@@ -9,13 +9,13 @@ interface Props {
 }
 
 /** Clean Apple-styled radar/spider chart. Wraps long labels onto two lines. */
-export function RadarChart({ data, size = 260, color = 'var(--primary)', rings = 4 }: Props) {
+export function RadarChart({ data, size = 330, color = 'var(--gd-teal)', rings = 4 }: Props) {
   const id = useId();
   const labels = Object.keys(data);
   const n = labels.length;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = size / 2 - 46;
+  const radius = Math.max(48, size / 2 - 86);
 
   if (n < 3) {
     return (
@@ -41,7 +41,14 @@ export function RadarChart({ data, size = 260, color = 'var(--primary)', rings =
     .join(' ');
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Skills radar">
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      style={{ overflow: 'visible', maxWidth: '100%', height: 'auto' }}
+      role="img"
+      aria-label="Skills radar"
+    >
       <defs>
         <radialGradient id={`${id}-fill`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={color} stopOpacity="0.42" />
@@ -55,16 +62,16 @@ export function RadarChart({ data, size = 260, color = 'var(--primary)', rings =
           key={i}
           points={pts}
           fill="none"
-          stroke="var(--border)"
+          stroke="var(--gd-grid)"
           strokeWidth={1}
-          opacity={0.7}
+          opacity={0.85}
         />
       ))}
 
       {/* spokes */}
       {labels.map((_, i) => {
         const [x, y] = point(i, radius);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--border)" strokeWidth={1} opacity={0.6} />;
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--gd-grid)" strokeWidth={1} opacity={0.75} />;
       })}
 
       {/* value polygon */}
@@ -78,7 +85,7 @@ export function RadarChart({ data, size = 260, color = 'var(--primary)', rings =
 
       {/* labels */}
       {labels.map((label, i) => {
-        const [lx, ly] = point(i, radius + 22);
+        const [lx, ly] = point(i, radius + 18);
         const a = angleFor(i);
         const anchor = Math.abs(Math.cos(a)) < 0.3 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
         const words = label.split(' ');
@@ -93,7 +100,7 @@ export function RadarChart({ data, size = 260, color = 'var(--primary)', rings =
             y={ly - (lines.length - 1) * 6}
             textAnchor={anchor}
             dominantBaseline="middle"
-            style={{ fontSize: 10.5, fontWeight: 600, fill: 'var(--text-secondary)' }}
+            style={{ fontSize: 11.5, fontWeight: 700, fill: 'var(--gd-muted)' }}
           >
             {lines.map((ln, j) => (
               <tspan key={j} x={lx} dy={j === 0 ? 0 : 12}>

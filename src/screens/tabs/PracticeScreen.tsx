@@ -1,26 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/state/AuthContext';
+import { ArrowUpRight, Check, FileText, Globe, Mic, Target, Users } from 'lucide-react';
 import { useResumes } from '@/state/ResumeContext';
 import { useToast } from '@/components/ui/Toast';
-import { Ambient } from '@/components/layout/Ambient';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextField } from '@/components/ui/TextField';
-import { Icon } from '@/components/Icon';
 import { api } from '@/lib/apiClient';
 import { Api } from '@/config/env';
 import type { Resume } from '@/types/resume';
-import './practice.css';
 
 type Tab = 'interview' | 'tutor';
 
 export function PracticeScreen() {
   const navigate = useNavigate();
-  const { displayName, profileImageUrl } = useAuth();
   const { resumes, fetchResumes } = useResumes();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('interview');
@@ -41,9 +36,7 @@ export function PracticeScreen() {
     } else if (!selectedResume) {
       setPickerOpen(true);
     } else {
-      navigate(
-        `/interview/session/new?moduleType=RESUME&resumeId=${selectedResume.resumeId}`,
-      );
+      navigate(`/interview/session/new?moduleType=RESUME&resumeId=${selectedResume.resumeId}`);
     }
   };
 
@@ -82,19 +75,22 @@ export function PracticeScreen() {
   };
 
   return (
-    <>
-      <div className="page">
-        {/* header */}
-        <div className="practice__head">
-          <div className="grow">
-            <div className="practice__title">Practice</div>
-            <div className="practice__subtitle">AI learning modules</div>
-          </div>
-          <Button onClick={() => navigate('/resume/upload')} leading={<Icon name="file-text" size={16} />}>
-            Upload résumé
-          </Button>
+    <div className="space-y-5">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[clamp(30px,3.4vw,46px)] font-extrabold leading-[1.03] tracking-[-0.05em]">
+            Practice
+          </h1>
+          <p className="text-[15px] text-[var(--gd-muted)] mt-1.5">
+            Choose an AI interview or tutor module to begin.
+          </p>
         </div>
+        <Button onClick={() => navigate('/resume/upload')} leading={<FileText size={14} />}>
+          Manage resumes
+        </Button>
+      </header>
 
+      <div className="max-w-[360px]">
         <SegmentedControl<Tab>
           options={[
             { value: 'interview', label: 'AI Interview' },
@@ -103,178 +99,173 @@ export function PracticeScreen() {
           value={tab}
           onChange={setTab}
         />
-
-        <div className="practice__grid">
-          {tab === 'interview' ? (
-            <>
-              <GlassCard pad="none" className="module-card">
-                <span className="module-card__glow" style={{ background: 'var(--module-resume)' }} />
-                <div className="module-card__body">
-                  <div>
-                    <div className="module-card__title">Resume</div>
-                    <div className="module-card__desc">Analyze key skills and work history.</div>
-                  </div>
-                  <button className="module-card__chip" onClick={() => setPickerOpen(true)}>
-                    <Icon name="file-text" size={16} />
-                    <span>
-                      {selectedResume ? `Selected: ${selectedResume.fileName}` : 'No resume selected'}
-                    </span>
-                  </button>
-                  <Button onClick={startResume} leading={<Icon name="play" size={18} />}>
-                    Start practice
-                  </Button>
-                </div>
-                <div className="module-card__art">
-                  <img src="/assets/images/Resume.png" alt="" />
-                </div>
-              </GlassCard>
-
-              <GlassCard pad="none" className="module-card">
-                <span className="module-card__glow" style={{ background: 'var(--module-hr)' }} />
-                <div className="module-card__body">
-                  <div>
-                    <div className="module-card__title">HR</div>
-                    <div className="module-card__desc">
-                      Practice behavioral and situational questions.
-                    </div>
-                  </div>
-                  <span className="module-card__chip">
-                    <Icon name="users" size={16} />
-                    <span>Analyze your culture fit</span>
-                  </span>
-                  <Button
-                    onClick={() => navigate('/interview/session/new?moduleType=HR')}
-                    leading={<Icon name="play" size={18} />}
-                  >
-                    Start practice
-                  </Button>
-                </div>
-                <div className="module-card__art">
-                  <img src="/assets/images/hr.png" alt="" />
-                </div>
-              </GlassCard>
-
-              <GlassCard pad="none" className="module-card">
-                <span className="module-card__glow" style={{ background: 'var(--primary)' }} />
-                <div className="module-card__body">
-                  <div>
-                    <div className="module-card__title">Job Match</div>
-                    <div className="module-card__desc">
-                      Get a profile match score for any job posting, then practice an interview
-                      tailored to that exact role.
-                    </div>
-                  </div>
-                  <span className="module-card__chip">
-                    <Icon name="briefcase" size={16} />
-                    <span>Link or pasted JD + your resume</span>
-                  </span>
-                  <Button onClick={() => navigate('/job-match')} leading={<Icon name="target" size={18} />}>
-                    Start practice
-                  </Button>
-                </div>
-                <div className="module-card__art">
-                  <img src="/assets/images/Resume.png" alt="" />
-                </div>
-              </GlassCard>
-            </>
-          ) : (
-            <>
-              <GlassCard pad="none" className="module-card">
-                <span className="module-card__glow" style={{ background: 'var(--module-web)' }} />
-                <div className="module-card__body">
-                  <div>
-                    <div className="module-card__title">Website</div>
-                    <div className="module-card__desc">Learn from educational URL content.</div>
-                  </div>
-                  <TextField
-                    name="url"
-                    placeholder="https://example.com/topic"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    leading={<Icon name="link" size={18} />}
-                    inputMode="url"
-                  />
-                  <Button loading={validating} onClick={startWebsite} leading={<Icon name="play" size={18} />}>
-                    Start practice
-                  </Button>
-                </div>
-                <div className="module-card__art">
-                  <img src="/assets/images/website.png" alt="" />
-                </div>
-              </GlassCard>
-
-              <GlassCard pad="none" className="module-card">
-                <span className="module-card__glow" style={{ background: 'var(--success)' }} />
-                <div className="module-card__body">
-                  <div>
-                    <div className="module-card__title">Self-Intro</div>
-                    <div className="module-card__desc">Record your professional introduction.</div>
-                  </div>
-                  <span className="module-card__chip">
-                    <Icon name="mic" size={16} />
-                    <span>Evaluate clarity and delivery</span>
-                  </span>
-                  <Button
-                    onClick={() => navigate('/interview/session/new?moduleType=INTRO')}
-                    leading={<Icon name="play" size={18} />}
-                  >
-                    Start practice
-                  </Button>
-                </div>
-                <div className="module-card__art">
-                  <img src="/assets/images/SelfIntro.png" alt="" />
-                </div>
-              </GlassCard>
-            </>
-          )}
-        </div>
       </div>
 
-      {/* resume picker sheet */}
-      <Modal open={pickerOpen} onClose={() => setPickerOpen(false)} sheet>
-        <div className="row between" style={{ marginBottom: 'var(--sp-4)' }}>
-          <h3 className="headline">Select resume</h3>
-          <button className="icon-btn" onClick={() => setPickerOpen(false)} aria-label="Close">
-            <Icon name="x" size={22} />
-          </button>
-        </div>
-        {resumes.length === 0 ? (
-          <div className="stack gap-4" style={{ textAlign: 'center', padding: 'var(--sp-6) 0' }}>
-            <p className="body">No resumes available. Please upload one.</p>
+      {tab === 'interview' ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* Resume Interview */}
+          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
+            <div className="space-y-2.5">
+              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
+                <FileText size={20} />
+              </span>
+              <h2 className="text-[20px] font-extrabold tracking-tight">Resume</h2>
+              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                Deep-dive questions tailored to your skills, projects, and work history.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] text-[12px] font-bold text-left transition-colors"
+              >
+                <FileText size={15} className="shrink-0 text-[var(--gd-teal)]" />
+                <span className="truncate flex-1">
+                  {selectedResume ? selectedResume.fileName : 'Select a resume'}
+                </span>
+              </button>
+              <Button block onClick={startResume} trailing={<ArrowUpRight size={14} />}>
+                Start interview
+              </Button>
+            </div>
+          </GlassCard>
+
+          {/* HR Interview */}
+          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
+            <div className="space-y-2.5">
+              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-coral)_14%,var(--gd-inner))] text-[var(--gd-coral)]">
+                <Users size={20} />
+              </span>
+              <h2 className="text-[20px] font-extrabold tracking-tight">HR & Behavioral</h2>
+              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                Practice situational judgment, leadership, and communication scenarios.
+              </p>
+            </div>
             <Button
               block
-              onClick={() => {
-                setPickerOpen(false);
-                navigate('/resume/upload');
-              }}
+              onClick={() => navigate('/interview/session/new?moduleType=HR')}
+              trailing={<ArrowUpRight size={14} />}
             >
-              Upload resume
+              Start HR round
             </Button>
-          </div>
-        ) : (
-          <div className="stack gap-3" style={{ maxHeight: '56vh', overflowY: 'auto' }}>
-            {resumes.map((r) => {
-              const active = selectedResume?.resumeId === r.resumeId;
-              return (
-                <button
-                  key={r.resumeId}
-                  className={`resume-pick ${active ? 'resume-pick--active' : ''}`}
-                  onClick={() => {
-                    setSelectedResume(r);
-                    setPickerOpen(false);
-                  }}
-                >
-                  <Icon name="file-text" size={20} color={active ? 'var(--primary)' : 'var(--text-secondary)'} />
-                  <span className="grow" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {r.fileName}
-                  </span>
-                  {active && <Icon name="check-circle" size={20} color="var(--primary)" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+          </GlassCard>
+
+          {/* Job Match */}
+          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
+            <div className="space-y-2.5">
+              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
+                <Target size={20} />
+              </span>
+              <h2 className="text-[20px] font-extrabold tracking-tight">Job Match</h2>
+              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                Analyze a job description against your resume and practice role-specific questions.
+              </p>
+            </div>
+            <Button
+              block
+              variant="secondary"
+              onClick={() => navigate('/job-match')}
+              trailing={<ArrowUpRight size={14} />}
+            >
+              Analyze job match
+            </Button>
+          </GlassCard>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Website Tutor */}
+          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
+            <div className="space-y-2.5">
+              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
+                <Globe size={20} />
+              </span>
+              <h2 className="text-[20px] font-extrabold tracking-tight">Website Tutor</h2>
+              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                Paste an educational article or documentation URL and learn interactively by voice.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <TextField
+                placeholder="https://react.dev/learn"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                leading={<Globe size={15} />}
+              />
+              <Button
+                block
+                loading={validating}
+                onClick={startWebsite}
+                trailing={<ArrowUpRight size={14} />}
+              >
+                Start tutor session
+              </Button>
+            </div>
+          </GlassCard>
+
+          {/* Self-Intro */}
+          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
+            <div className="space-y-2.5">
+              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
+                <Mic size={20} />
+              </span>
+              <h2 className="text-[20px] font-extrabold tracking-tight">Self Introduction</h2>
+              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                Refine your 60-second elevator pitch with guided feedback and a second-attempt polish.
+              </p>
+            </div>
+            <Button
+              block
+              onClick={() => navigate('/interview/session/new?moduleType=INTRO')}
+              trailing={<ArrowUpRight size={14} />}
+            >
+              Practice pitch
+            </Button>
+          </GlassCard>
+        </div>
+      )}
+
+      <Modal open={pickerOpen} onClose={() => setPickerOpen(false)} sheet>
+        <div className="space-y-3 pr-2">
+          <h3 className="text-[18px] font-extrabold">Select resume</h3>
+          {resumes.length === 0 ? (
+            <div className="space-y-3">
+              <p className="text-[13px] text-[var(--gd-muted)]">No resumes uploaded yet.</p>
+              <Button block onClick={() => navigate('/resume/upload')}>
+                Upload resume
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {resumes.map((r) => {
+                const active = selectedResume?.resumeId === r.resumeId;
+                return (
+                  <button
+                    key={r.resumeId}
+                    type="button"
+                    onClick={() => {
+                      setSelectedResume(r);
+                      setPickerOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
+                      active
+                        ? 'border-[var(--gd-teal)] bg-[var(--gd-raised)]'
+                        : 'border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)]'
+                    }`}
+                  >
+                    <FileText size={16} className="text-[var(--gd-teal)] shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-bold truncate">{r.fileName}</div>
+                      <div className="text-[11px] text-[var(--gd-muted)] uppercase">{r.status}</div>
+                    </div>
+                    {active && <Check size={16} className="text-[var(--gd-teal)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </Modal>
-    </>
+    </div>
   );
 }

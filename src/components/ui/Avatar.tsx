@@ -1,21 +1,47 @@
-import { initials } from '@/lib/utils';
+import { useEffect, useState } from 'react';
+import { cn } from '@/lib/cn';
 
 export function Avatar({
-  name,
   src,
+  name,
   size = 44,
+  className,
 }: {
-  name: string;
   src?: string | null;
+  name?: string;
   size?: number;
+  className?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const initials = (name || 'U')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
-    <span
-      className="avatar"
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
-      aria-hidden="true"
+    <div
+      style={{ width: size, height: size }}
+      className={cn(
+        'rounded-full overflow-hidden shrink-0 grid place-items-center bg-[var(--gd-inner)] border border-[var(--gd-rim)] font-extrabold text-[var(--gd-ink)] select-none',
+        className,
+      )}
     >
-      {src ? <img src={src} alt="" /> : initials(name)}
-    </span>
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={name || 'Avatar'}
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <span style={{ fontSize: Math.max(13, Math.round(size * 0.36)) }}>{initials}</span>
+      )}
+    </div>
   );
 }

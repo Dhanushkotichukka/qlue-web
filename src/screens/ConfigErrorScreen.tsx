@@ -1,38 +1,24 @@
-import { Icon } from '@/components/Icon';
+import { AlertTriangle } from 'lucide-react';
+import { StudioBackdrop } from '@/components/layout/StudioBackdrop';
+import { GlassCard } from '@/components/ui/GlassCard';
 
-/** Shown when required VITE_* env values are missing — the web equivalent of
- *  the Flutter startup-error screen for a missing --dart-define-from-file. */
 export function ConfigErrorScreen() {
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        display: 'grid',
-        placeItems: 'center',
-        padding: 'var(--sp-6)',
-        background: 'var(--bg)',
-      }}
-    >
-      <div className="stack gap-4" style={{ maxWidth: 460, textAlign: 'center', alignItems: 'center' }}>
-        <span style={{ color: 'var(--warning)' }}>
-          <Icon name="alert-triangle" size={44} />
-        </span>
-        <h1 className="title">Qlue isn’t configured</h1>
-        <p className="body">
-          The app can’t reach its backend or Firebase yet. Copy{' '}
-          <code>.env.example</code> to <code>.env</code> in <code>frontend/qlue-web</code>{' '}
-          and fill in your API, WebSocket, and Firebase values, then restart the dev server.
-        </p>
-        <div
-          className="card card-pad"
-          style={{ textAlign: 'left', width: '100%', fontFamily: 'monospace', fontSize: '0.8rem' }}
-        >
-          VITE_API_BASE_URL=…<br />
-          VITE_WEBSOCKET_URL=…<br />
-          VITE_FIREBASE_API_KEY=…
+    <div className="relative min-h-[100svh] grid place-items-center p-6 text-[var(--gd-ink)]">
+      <StudioBackdrop />
+      <GlassCard pad="lg" className="max-w-[460px] w-full space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl grid place-items-center bg-[var(--gd-inner)] text-[var(--gd-ochre)]">
+            <AlertTriangle size={20} />
+          </span>
+          <h1 className="text-[18px] font-extrabold">Environment not configured</h1>
         </div>
-      </div>
+        <p className="text-[13px] text-[var(--gd-muted)] leading-relaxed">
+          Copy <code>.env.example</code> to <code>.env</code> and provide your{' '}
+          <code>VITE_API_BASE_URL</code>, <code>VITE_WEBSOCKET_URL</code>, and{' '}
+          <code>VITE_FIREBASE_*</code> keys, then restart the dev server.
+        </p>
+      </GlassCard>
     </div>
   );
 }

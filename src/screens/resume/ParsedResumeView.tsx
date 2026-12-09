@@ -1,18 +1,18 @@
+import type { ReactNode } from 'react';
 import type { ParsedData } from '@/types/resume';
 import { EmptyState } from '@/components/ui/EmptyState';
-import './resume.css';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
-      <div className="resume-detail__section-title">{title}</div>
+    <section className="space-y-2">
+      <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[var(--gd-muted)]">
+        {title}
+      </div>
       {children}
     </section>
   );
 }
 
-/** Renders parsed resume fields — shared by the upload preview sheet and the
- *  resume detail screen. */
 export function ParsedResumeView({ data }: { data?: ParsedData | null }) {
   if (!data) {
     return (
@@ -23,17 +23,18 @@ export function ParsedResumeView({ data }: { data?: ParsedData | null }) {
       />
     );
   }
+
   return (
-    <div className="stack gap-6">
+    <div className="space-y-5">
       {data.name && (
         <Section title="Candidate name">
-          <div style={{ fontSize: '1.05rem', fontWeight: 600 }}>{data.name}</div>
+          <div className="text-[16px] font-extrabold">{data.name}</div>
         </Section>
       )}
 
       {data.contact && (data.contact.email || data.contact.phone || data.contact.location) && (
         <Section title="Contact">
-          <div className="stack gap-1" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          <div className="flex flex-col gap-1 text-[13px] text-[var(--gd-muted)]">
             {data.contact.email && <span>{data.contact.email}</span>}
             {data.contact.phone && <span>{data.contact.phone}</span>}
             {data.contact.location && <span>{data.contact.location}</span>}
@@ -41,11 +42,14 @@ export function ParsedResumeView({ data }: { data?: ParsedData | null }) {
         </Section>
       )}
 
-      {data.skills && data.skills.length > 0 && (
-        <Section title="Skills & technologies">
-          <div className="row wrap gap-2">
-            {data.skills.map((s, i) => (
-              <span key={i} className="pill">
+      {!!data.skills?.length && (
+        <Section title="Skills">
+          <div className="flex flex-wrap gap-1.5">
+            {data.skills.map((s) => (
+              <span
+                key={s}
+                className="px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-[var(--gd-inner)] border border-[var(--gd-line)]"
+              >
                 {s}
               </span>
             ))}
@@ -53,52 +57,55 @@ export function ParsedResumeView({ data }: { data?: ParsedData | null }) {
         </Section>
       )}
 
-      {data.workExperience && data.workExperience.length > 0 && (
+      {!!data.workExperience?.length && (
         <Section title="Work experience">
-          {data.workExperience.map((exp, i) => (
-            <div className="resume-detail__exp" key={i}>
-              <div className="resume-detail__role">{exp.role ?? 'Role'}</div>
-              <div className="resume-detail__company">{exp.company ?? 'Company'}</div>
-              {exp.duration && <div className="resume-detail__dur">{exp.duration}</div>}
-              {exp.highlights?.map((h, j) => (
-                <div key={j} className="resume-detail__hl">
-                  {h}
+          <div className="space-y-2.5">
+            {data.workExperience.map((w, i) => (
+              <div key={i} className="p-3.5 rounded-xl bg-[var(--gd-inner)] border border-[var(--gd-line)]">
+                <div className="text-[13.5px] font-extrabold">{w.role || 'Role'}</div>
+                <div className="text-[12px] text-[var(--gd-muted)]">
+                  {[w.company, w.duration].filter(Boolean).join(' · ')}
                 </div>
-              ))}
-            </div>
-          ))}
-        </Section>
-      )}
-
-      {data.projects && data.projects.length > 0 && (
-        <Section title="Key projects">
-          {data.projects.map((p, i) => (
-            <div className="resume-detail__exp" key={i}>
-              <div className="resume-detail__role">{p.name ?? 'Project'}</div>
-              {p.technologies && p.technologies.length > 0 && (
-                <div className="resume-detail__company">{p.technologies.join(' · ')}</div>
-              )}
-              {p.description && (
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: 4 }}>
-                  {p.description}
-                </div>
-              )}
-            </div>
-          ))}
-        </Section>
-      )}
-
-      {data.education && data.education.length > 0 && (
-        <Section title="Education">
-          {data.education.map((e, i) => (
-            <div className="resume-detail__exp" key={i}>
-              <div className="resume-detail__role">{e.degree ?? 'Degree'}</div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                {e.institution ?? 'Institution'}
-                {e.year ? ` · ${e.year}` : ''}
+                {!!w.highlights?.length && (
+                  <ul className="mt-2 space-y-1 text-[12px] text-[var(--gd-muted)]">
+                    {w.highlights.map((h, hi) => (
+                      <li key={hi}>• {h}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {!!data.projects?.length && (
+        <Section title="Projects">
+          <div className="space-y-2.5">
+            {data.projects.map((p, i) => (
+              <div key={i} className="p-3.5 rounded-xl bg-[var(--gd-inner)] border border-[var(--gd-line)]">
+                <div className="text-[13.5px] font-extrabold">{p.name || 'Project'}</div>
+                {p.description && (
+                  <p className="text-[12px] text-[var(--gd-muted)] mt-1">{p.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {!!data.education?.length && (
+        <Section title="Education">
+          <div className="space-y-2">
+            {data.education.map((e, i) => (
+              <div key={i} className="p-3 rounded-xl bg-[var(--gd-inner)] border border-[var(--gd-line)]">
+                <div className="text-[13px] font-extrabold">{e.degree || 'Degree'}</div>
+                <div className="text-[12px] text-[var(--gd-muted)]">
+                  {[e.institution, e.year].filter(Boolean).join(' · ')}
+                </div>
+              </div>
+            ))}
+          </div>
         </Section>
       )}
     </div>

@@ -1,50 +1,55 @@
 import { useEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { cx } from '@/lib/utils';
+import { X } from 'lucide-react';
+import { cn } from '@/lib/cn';
 
-interface Props {
+export function Modal({
+  open,
+  onClose,
+  sheet,
+  children,
+}: {
   open: boolean;
   onClose: () => void;
-  children: ReactNode;
-  /** bottom sheet on small screens */
   sheet?: boolean;
-  labelledBy?: string;
-}
-
-export function Modal({ open, onClose, children, sheet, labelledBy }: Props) {
+  children: ReactNode;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
   if (!open) return null;
 
-  return createPortal(
+  return (
     <div
-      className={cx('scrim', sheet && 'sheet')}
+      className={cn(
+        'fixed inset-0 z-50 flex justify-center p-4 bg-black/45 backdrop-blur-sm',
+        sheet ? 'items-end sm:items-center' : 'items-center',
+      )}
       onClick={onClose}
-      role="presentation"
+      role="dialog"
+      aria-modal="true"
     >
       <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
+        className={cn(
+          'relative w-full max-w-[480px] rounded-[24px] border border-[var(--gd-rim)] bg-[var(--gd-surface)] text-[var(--gd-ink)] p-5 shadow-2xl max-h-[88vh] overflow-y-auto',
+        )}
         onClick={(e) => e.stopPropagation()}
       >
-        {sheet && <div className="sheet-grip" />}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full grid place-items-center border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)]"
+        >
+          <X size={16} />
+        </button>
         {children}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
 }
