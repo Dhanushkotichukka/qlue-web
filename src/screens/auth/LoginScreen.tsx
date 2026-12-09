@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/state/AuthContext';
 import { Ambient } from '@/components/layout/Ambient';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { Modal } from '@/components/ui/Modal';
 import { TextField } from '@/components/ui/TextField';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
@@ -10,13 +11,17 @@ import { Icon } from '@/components/Icon';
 import './auth.css';
 
 export function LoginScreen() {
-  const { login, signInWithGoogle, error, clearError, user } = useAuth();
+  const { login, signInWithGoogle, sendPasswordReset, error, clearError, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => () => clearError(), [clearError]);
 
@@ -92,7 +97,15 @@ export function LoginScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" className="auth__forgot">
+            <button
+              type="button"
+              className="auth__forgot"
+              onClick={() => {
+                setResetEmail(email.trim());
+                setResetMsg(null);
+                setResetOpen(true);
+              }}
+            >
               Forgot password?
             </button>
             <Button type="submit" size="lg" block loading={loading}>
@@ -112,6 +125,54 @@ export function LoginScreen() {
           Don’t have an account? <Link to="/register">Sign up</Link>
         </p>
       </div>
+
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} sheet>
+        <div className="stack gap-4">
+          <div className="stack gap-1">
+            <h3 className="headline">Reset password</h3>
+            <p className="caption">Enter your account email and we’ll send a reset link.</p>
+          </div>
+          {resetMsg && (
+            <div className={`auth__banner ${resetMsg.kind === 'ok' ? 'auth__banner--warn' : 'auth__banner--error'}`}>
+              {resetMsg.text}
+            </div>
+          )}
+          <TextField
+            name="resetEmail"
+            label="Email address"
+            type="email"
+            placeholder="name@example.com"
+            leading={<Icon name="mail" size={20} />}
+            value={resetEmail}
+            onChange={(e) => setResetEmail(e.target.value)}
+          />
+          <div className="row gap-3">
+            <Button variant="secondary" block onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              block
+              loading={resetBusy}
+              onClick={async () => {
+                if (!resetEmail.trim()) {
+                  setResetMsg({ kind: 'err', text: 'Please enter your email address.' });
+                  return;
+                }
+                setResetBusy(true);
+                const err = await sendPasswordReset(resetEmail.trim());
+                setResetBusy(false);
+                if (err) {
+                  setResetMsg({ kind: 'err', text: err });
+                } else {
+                  setResetMsg({ kind: 'ok', text: 'If an account exists for that email, a reset link has been sent.' });
+                }
+              }}
+            >
+              Send link
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }

@@ -45,6 +45,7 @@ export function FeedbackReportScreen() {
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [tab, setTab] = useState<Tab>('summary');
   const [exporting, setExporting] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const cancelled = useRef(false);
 
   const fetchReport = useCallback(
@@ -88,6 +89,21 @@ export function FeedbackReportScreen() {
     },
     [sessionId],
   );
+
+  const regenerateReport = async () => {
+    if (regenerating || !sessionId) return;
+    setRegenerating(true);
+    try {
+      await api().post(Api.feedbackRegenerate, { sessionId });
+      setError(null);
+      setLoading(true);
+      fetchReport(40);
+    } catch {
+      toast.error('Could not regenerate feedback right now.');
+    } finally {
+      setRegenerating(false);
+    }
+  };
 
   useEffect(() => {
     cancelled.current = false;
@@ -152,9 +168,14 @@ export function FeedbackReportScreen() {
           <p className="body" style={{ maxWidth: 340, color: 'var(--text)' }}>
             {error}
           </p>
-          <Button variant="secondary" onClick={() => navigate('/dashboard')}>
-            Go back
-          </Button>
+          <div className="row gap-3">
+            <Button variant="secondary" onClick={() => navigate('/dashboard')}>
+              Go back
+            </Button>
+            <Button loading={regenerating} onClick={regenerateReport}>
+              Regenerate feedback
+            </Button>
+          </div>
         </div>
       ) : report ? (
         <div className="page">
@@ -256,12 +277,16 @@ export function FeedbackReportScreen() {
                 </p>
                 <div>
                   <div className="fb__metric">
-                    <span className="text-secondary">Confidence level</span>
-                    <b style={{ color: 'var(--primary)' }}>High</b>
+                    <span className="text-secondary">Dimensions evaluated</span>
+                    <b style={{ color: 'var(--primary)' }}>
+                      {Object.keys(report.dimensionScores).length}
+                    </b>
                   </div>
                   <div className="fb__metric" style={{ borderBottom: 'none' }}>
-                    <span className="text-secondary">Pace</span>
-                    <b style={{ color: 'var(--success)' }}>Steady</b>
+                    <span className="text-secondary">Responses recorded</span>
+                    <b style={{ color: 'var(--success)' }}>
+                      {report.transcript.filter((t) => t.role.toLowerCase() === 'user').length}
+                    </b>
                   </div>
                 </div>
               </div>

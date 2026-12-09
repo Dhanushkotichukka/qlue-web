@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInterview } from '@/state/InterviewContext';
 import { useAuth } from '@/state/AuthContext';
+import { useAppearance } from '@/state/AppearanceContext';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ParticleSphere } from '@/components/ui/ParticleSphere';
 import { Icon } from '@/components/Icon';
 import { isSttSupported } from '@/lib/sttService';
 import { cx } from '@/lib/utils';
@@ -19,11 +21,20 @@ const LOADING_MESSAGES: Record<string, string[]> = {
 
 const ORB_COLOR: Record<InterviewPhase | 'connecting', string> = {
   connecting: 'rgba(255,255,255,0.75)',
-  speaking: '#34d399',
-  listening: '#ffb04d',
+  speaking: '#30d158',
+  listening: '#f5f5f0',
   processing: '#5e8cff',
   ready: '#ffffff',
   error: '#ff6b6b',
+};
+
+const MODULE_ORB_COLOR: Record<string, string> = {
+  RESUME: '#0a84ff',
+  HR: '#ff375f',
+  JD: '#ff9f0a',
+  WEBSITE: '#5e5ce6',
+  INTRO: '#30d158',
+  SELF_INTRO: '#30d158',
 };
 
 export function InterviewSessionScreen() {
@@ -31,6 +42,7 @@ export function InterviewSessionScreen() {
   const navigate = useNavigate();
   const { state, controller } = useInterview();
   const auth = useAuth();
+  const { reduceMotion } = useAppearance();
 
   const moduleType =
     params.get('moduleType') ??
@@ -99,7 +111,12 @@ export function InterviewSessionScreen() {
 
   const isTutor = moduleType === 'WEBSITE';
   const phase = state.phase;
-  const orbColor = state.isConnecting ? ORB_COLOR.connecting : ORB_COLOR[phase];
+  const moduleAccent = MODULE_ORB_COLOR[moduleType.toUpperCase()] ?? '#30d158';
+  const orbColor = state.isConnecting
+    ? ORB_COLOR.connecting
+    : phase === 'speaking'
+      ? moduleAccent
+      : ORB_COLOR[phase];
 
   const statusText = useMemo(() => {
     if (state.isConnecting) {
@@ -151,12 +168,13 @@ export function InterviewSessionScreen() {
         {aiText && <div className={cx('iv__ai', isTutor && 'iv__ai--tutor')}>{aiText}</div>}
 
         <div className="iv__orb-wrap">
-          <div className="iv__orb">
-            <span className="iv__orb-ring" />
-            <span className="iv__orb-ring" />
-            <span className="iv__orb-ring" />
-            <span className="iv__orb-core" />
-          </div>
+          <ParticleSphere
+            moduleColor={moduleAccent}
+            isSpeaking={!state.isConnecting && phase === 'speaking'}
+            isListening={!state.isConnecting && phase === 'listening'}
+            animate={!reduceMotion}
+            size={256}
+          />
         </div>
 
         {userText && <div className="iv__user">{userText}</div>}
