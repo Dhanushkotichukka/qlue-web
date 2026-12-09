@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { dashboardApi } from '@/services/dashboardApi';
+import { useAuth } from '@/state/AuthContext';
 import {
   initialDashboardSummary,
   initialRadarData,
@@ -36,6 +37,8 @@ const AUTO_REFRESH_MS = 45_000;
 const MIN_GAP_MS = 10_000;
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
   const [summary, setSummary] = useState<DashboardSummary>(initialDashboardSummary);
   const [radarData, setRadar] = useState<RadarData>(initialRadarData);
   const [history, setHistory] = useState<Session[]>([]);
@@ -97,7 +100,29 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     autoTimer.current = null;
   }, []);
 
-  useEffect(() => () => stopAutoRefresh(), [stopAutoRefresh]);
+  useEffect(() => {
+    setSummary(initialDashboardSummary);
+    setRadar(initialRadarData);
+    setHistory([]);
+    setLoadedOnce(false);
+    setError(null);
+    lastFetched.current = null;
+  }, [uid]);
+
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNow();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      stopAutoRefresh();
+    };
+  }, [refreshNow, stopAutoRefresh]);
 
   const fetchHistory = useCallback(async (moduleType?: string) => {
     try {
