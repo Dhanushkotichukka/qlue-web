@@ -85,7 +85,7 @@ export function PracticeScreen() {
             Choose an AI interview or tutor module to begin.
           </p>
         </div>
-        <Button onClick={() => navigate('/resume/upload')} leading={<FileText size={14} />}>
+        <Button onClick={() => navigate('/resume/upload')} leading={<FileText size={15} />}>
           Manage resumes
         </Button>
       </header>
@@ -101,129 +101,167 @@ export function PracticeScreen() {
         />
       </div>
 
-      {tab === 'interview' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Resume Interview */}
-          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
-                <FileText size={20} />
-              </span>
-              <h2 className="text-[20px] font-extrabold tracking-tight">Resume</h2>
-              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
-                Deep-dive questions tailored to your skills, projects, and work history.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] text-[12px] font-bold text-left transition-colors"
-              >
-                <FileText size={15} className="shrink-0 text-[var(--gd-teal)]" />
-                <span className="truncate flex-1">
-                  {selectedResume ? selectedResume.fileName : 'Select a resume'}
-                </span>
-              </button>
-              <Button block onClick={startResume} trailing={<ArrowUpRight size={14} />}>
-                Start interview
-              </Button>
-            </div>
-          </GlassCard>
+      {/* Same 3-column grid & uniform card height for both Interview and Tutor modes */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {tab === 'interview' ? (
+          <>
+            {/* Resume Interview */}
+            <GlassCard pad="lg" className="min-h-[340px] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
+                    <FileText size={20} />
+                  </span>
+                  <img
+                    src="/assets/images/Resume.png"
+                    alt="Resume mascot"
+                    className="w-16 h-16 object-contain shrink-0"
+                  />
+                </div>
+                <h2 className="text-[20px] font-extrabold tracking-tight">Resume</h2>
+                <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                  Deep-dive questions tailored to your skills, projects, and work history.
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] text-[13px] font-bold text-left transition-colors"
+                >
+                  <FileText size={15} className="shrink-0 text-[var(--gd-teal)]" />
+                  <span className="truncate flex-1">
+                    {selectedResume ? selectedResume.fileName : 'Select a resume'}
+                  </span>
+                </button>
+                <Button block onClick={startResume} trailing={<ArrowUpRight size={15} />}>
+                  Start interview
+                </Button>
+              </div>
+            </GlassCard>
 
-          {/* HR Interview */}
-          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-coral)_14%,var(--gd-inner))] text-[var(--gd-coral)]">
-                <Users size={20} />
-              </span>
-              <h2 className="text-[20px] font-extrabold tracking-tight">HR & Behavioral</h2>
-              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
-                Practice situational judgment, leadership, and communication scenarios.
-              </p>
-            </div>
-            <Button
-              block
-              onClick={() => navigate('/interview/session/new?moduleType=HR')}
-              trailing={<ArrowUpRight size={14} />}
-            >
-              Start HR round
-            </Button>
-          </GlassCard>
-
-          {/* Job Match */}
-          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
-                <Target size={20} />
-              </span>
-              <h2 className="text-[20px] font-extrabold tracking-tight">Job Match</h2>
-              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
-                Analyze a job description against your resume and practice role-specific questions.
-              </p>
-            </div>
-            <Button
-              block
-              variant="secondary"
-              onClick={() => navigate('/job-match')}
-              trailing={<ArrowUpRight size={14} />}
-            >
-              Analyze job match
-            </Button>
-          </GlassCard>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Website Tutor */}
-          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
-                <Globe size={20} />
-              </span>
-              <h2 className="text-[20px] font-extrabold tracking-tight">Website Tutor</h2>
-              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
-                Paste an educational article or documentation URL and learn interactively by voice.
-              </p>
-            </div>
-            <div className="space-y-3">
-              <TextField
-                placeholder="https://react.dev/learn"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                leading={<Globe size={15} />}
-              />
+            {/* HR Interview */}
+            <GlassCard pad="lg" className="min-h-[340px] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-coral)_14%,var(--gd-inner))] text-[var(--gd-coral)]">
+                    <Users size={20} />
+                  </span>
+                  <img
+                    src="/assets/images/hr.png"
+                    alt="HR mascot"
+                    className="w-16 h-16 object-contain shrink-0"
+                  />
+                </div>
+                <h2 className="text-[20px] font-extrabold tracking-tight">HR & Behavioral</h2>
+                <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                  Practice situational judgment, leadership, and communication scenarios.
+                </p>
+              </div>
               <Button
                 block
-                loading={validating}
-                onClick={startWebsite}
-                trailing={<ArrowUpRight size={14} />}
+                onClick={() => navigate('/interview/session/new?moduleType=HR')}
+                trailing={<ArrowUpRight size={15} />}
               >
-                Start tutor session
+                Start HR round
               </Button>
-            </div>
-          </GlassCard>
+            </GlassCard>
 
-          {/* Self-Intro */}
-          <GlassCard pad="lg" className="flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
-                <Mic size={20} />
-              </span>
-              <h2 className="text-[20px] font-extrabold tracking-tight">Self Introduction</h2>
-              <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
-                Refine your 60-second elevator pitch with guided feedback and a second-attempt polish.
-              </p>
-            </div>
-            <Button
-              block
-              onClick={() => navigate('/interview/session/new?moduleType=INTRO')}
-              trailing={<ArrowUpRight size={14} />}
-            >
-              Practice pitch
-            </Button>
-          </GlassCard>
-        </div>
-      )}
+            {/* Job Match */}
+            <GlassCard pad="lg" className="min-h-[340px] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
+                    <Target size={20} />
+                  </span>
+                  <img
+                    src="/assets/images/qlue_logo_icon.png"
+                    alt="Job Match mascot"
+                    className="w-14 h-14 object-contain shrink-0 rounded-xl"
+                  />
+                </div>
+                <h2 className="text-[20px] font-extrabold tracking-tight">Job Match</h2>
+                <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                  Analyze a job description against your resume and practice role-specific questions.
+                </p>
+              </div>
+              <Button
+                block
+                variant="secondary"
+                onClick={() => navigate('/job-match')}
+                trailing={<ArrowUpRight size={15} />}
+              >
+                Analyze job match
+              </Button>
+            </GlassCard>
+          </>
+        ) : (
+          <>
+            {/* Website Tutor */}
+            <GlassCard pad="lg" className="min-h-[340px] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-teal)_14%,var(--gd-inner))] text-[var(--gd-teal)]">
+                    <Globe size={20} />
+                  </span>
+                  <img
+                    src="/assets/images/website.png"
+                    alt="Website Tutor mascot"
+                    className="w-16 h-16 object-contain shrink-0"
+                  />
+                </div>
+                <h2 className="text-[20px] font-extrabold tracking-tight">Website Tutor</h2>
+                <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                  Paste an educational article or documentation URL and learn interactively by voice.
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                <TextField
+                  placeholder="https://react.dev/learn"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  leading={<Globe size={15} />}
+                />
+                <Button
+                  block
+                  loading={validating}
+                  onClick={startWebsite}
+                  trailing={<ArrowUpRight size={15} />}
+                >
+                  Start tutor session
+                </Button>
+              </div>
+            </GlassCard>
+
+            {/* Self-Intro */}
+            <GlassCard pad="lg" className="min-h-[340px] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-10 h-10 rounded-xl grid place-items-center bg-[color-mix(in_srgb,var(--gd-ochre)_14%,var(--gd-inner))] text-[var(--gd-ochre)]">
+                    <Mic size={20} />
+                  </span>
+                  <img
+                    src="/assets/images/SelfIntro.png"
+                    alt="Self Introduction mascot"
+                    className="w-16 h-16 object-contain shrink-0"
+                  />
+                </div>
+                <h2 className="text-[20px] font-extrabold tracking-tight">Self Introduction</h2>
+                <p className="text-[14px] text-[var(--gd-muted)] leading-relaxed">
+                  Refine your 60-second elevator pitch with guided feedback and a second-attempt polish.
+                </p>
+              </div>
+              <Button
+                block
+                onClick={() => navigate('/interview/session/new?moduleType=INTRO')}
+                trailing={<ArrowUpRight size={15} />}
+              >
+                Practice pitch
+              </Button>
+            </GlassCard>
+          </>
+        )}
+      </div>
 
       <Modal open={pickerOpen} onClose={() => setPickerOpen(false)} sheet>
         <div className="space-y-3 pr-2">

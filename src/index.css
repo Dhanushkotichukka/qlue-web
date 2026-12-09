@@ -35,33 +35,33 @@
 }
 
 [data-theme="dark"] {
-  --gd-ink: #f1f5f9;
-  --gd-muted: #94a3b8;
-  --gd-line: rgb(255 255 255 / 11%);
-  --gd-grid: rgb(255 255 255 / 13%);
-  --gd-rim: rgb(255 255 255 / 16%);
-  --gd-edge-light: rgb(255 255 255 / 22%);
-  --gd-edge-shade: rgb(0 0 0 / 45%);
-  --gd-gloss: rgb(255 255 255 / 7%);
-  --gd-frame: rgb(24 28 36 / 68%);
-  --gd-rail: rgb(28 33 42 / 78%);
-  --gd-card: rgb(32 37 47 / 72%);
-  --gd-card-light: rgb(255 255 255 / 5%);
-  --gd-raised: rgb(45 52 65 / 88%);
-  --gd-inner: rgb(255 255 255 / 6%);
-  --gd-surface: #181c24;
+  --gd-ink: #f4f4f5;
+  --gd-muted: #a1a1aa;
+  --gd-line: rgb(255 255 255 / 10%);
+  --gd-grid: rgb(255 255 255 / 12%);
+  --gd-rim: rgb(255 255 255 / 14%);
+  --gd-edge-light: rgb(255 255 255 / 20%);
+  --gd-edge-shade: rgb(0 0 0 / 75%);
+  --gd-gloss: rgb(255 255 255 / 10%);
+  --gd-frame: rgb(10 10 12 / 84%);
+  --gd-rail: rgb(14 14 17 / 90%);
+  --gd-card: rgb(17 17 20 / 88%);
+  --gd-card-light: rgb(255 255 255 / 6%);
+  --gd-raised: rgb(30 30 35 / 94%);
+  --gd-inner: rgb(255 255 255 / 5%);
+  --gd-surface: #0b0b0d;
   --gd-track: rgb(255 255 255 / 12%);
-  --gd-primary: #f1f5f9;
-  --gd-primary-ink: #0f172a;
+  --gd-primary: #f4f4f5;
+  --gd-primary-ink: #09090b;
   --gd-pick: #ffffff;
-  --gd-pick-ink: #0f172a;
+  --gd-pick-ink: #09090b;
   --gd-coral: #fb7185;
   --gd-teal: #2dd4bf;
   --gd-ochre: #fbbf24;
-  --gd-graph-ink: #cbd5e1;
+  --gd-graph-ink: #d4d4d8;
   --gd-focus: #2dd4bf;
   --gd-dark-shadow: 0 0 0;
-  --gd-bg-base: #0d1015;
+  --gd-bg-base: #000000;
   color-scheme: dark;
 }
 
@@ -102,16 +102,22 @@
   }
 }
 
-/* Lightweight greyish gradient backdrop (zero image decoding / low GPU) */
+/* Lightweight backdrop (zero image decoding / low GPU) */
 .gd-backdrop-plain {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(900px 520px at 18% 12%, rgb(148 163 184 / 16%), transparent 70%),
-    radial-gradient(800px 500px at 84% 85%, rgb(45 212 191 / 8%), transparent 70%),
+    radial-gradient(900px 520px at 18% 12%, rgb(148 163 184 / 14%), transparent 70%),
+    radial-gradient(800px 500px at 84% 85%, rgb(45 212 191 / 7%), transparent 70%),
     var(--gd-bg-base);
+}
+
+[data-theme="dark"] .gd-backdrop-plain {
+  background:
+    radial-gradient(900px 480px at 50% 0%, rgb(255 255 255 / 6%), transparent 65%),
+    #000000;
 }
 
 /* Reusable spatial glass surfaces — blur only on outer shell/stage to keep RAM & GPU low */
